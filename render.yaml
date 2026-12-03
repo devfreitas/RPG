@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rpg-board
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: MASTER_PASSWORD        # senha do mestre (se vazio, todos são mestre)
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL # persistência (Upstash Redis, grátis)
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

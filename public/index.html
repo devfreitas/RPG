@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo Tera - Board</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6222738589311399"
+     crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root { --bg:#14161b; --panel:#1e2128; --line:#2f343e; --txt:#e8e9ec; --acc:#f5b942; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px system-ui,sans-serif; display:flex; flex-direction:column; height:100vh; height:100dvh; }
+  body:not(.master) .mo { display:none !important; }
+  .bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+  .bar .sep { flex:1; }
+  .grp { display:inline-flex; gap:6px; align-items:center; padding-left:8px; border-left:1px solid var(--line); }
+  button, input, select { font:inherit; color:var(--txt); background:#2a2e38; border:1px solid var(--line); border-radius:6px; padding:5px 9px; }
+  button { cursor:pointer; display:inline-flex; align-items:center; gap:5px; } button:hover { border-color:var(--acc); } button.on { background:var(--acc); color:#000; border-color:var(--acc); }
+  .lucide { width:15px; height:15px; flex-shrink:0; }
+  .chip .lucide, .ichip .lucide { width:13px; height:13px; }
+  input[type=color] { padding:0; width:34px; height:30px; cursor:pointer; }
+  input[type=text] { width:140px; }
+  #status { font-size:12px; opacity:.7; }
+  #status.on::before { content:"● "; color:#4cd964; } #status.off::before { content:"● "; color:#ff453a; }
+  #roster:empty::before { content:"Nenhum personagem ainda"; opacity:.5; font-size:12px; }
+  .chip, .ichip { display:inline-flex; align-items:center; gap:6px; background:#2a2e38; border:1px solid var(--line); border-radius:999px; padding:2px 4px 2px 8px; font-size:13px; }
+  .chip .nm { cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .chip i, .ichip i { width:14px; height:14px; border-radius:50%; border:1px solid #fff; display:inline-block; background-size:cover; background-position:center; }
+  .chip small, .ichip small { opacity:.65; }
+  .chip button, .ichip button { border:0; background:#3a3f4b; border-radius:50%; min-width:22px; height:22px; padding:0 4px; line-height:1; }
+  .chip button.x:hover, .ichip button:hover { background:#c0392b; }
+  .ichip.cur { background:var(--acc); color:#000; border-color:var(--acc); font-weight:600; }
+  #init { display:none; }
+  main { position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:12px 12px 72px; overflow:hidden; }
+  #frame { transform-origin:0 0; display:grid; grid-template-columns:1fr 28px; grid-template-rows:22px 1fr; }
+  #colsHdr { grid-column:1; display:grid; grid-template-columns:repeat(21,1fr); }
+  #rowsHdr { grid-row:2; grid-column:2; display:grid; grid-template-rows:repeat(12,1fr); }
+  .hdr { display:flex; align-items:center; justify-content:center; font-size:11px; opacity:.6; }
+  #board { grid-row:2; grid-column:1; position:relative; aspect-ratio:21/12; container-type:inline-size; background:#2b2f3a center/cover no-repeat; border:1px solid var(--line); user-select:none; touch-action:none; overflow:hidden; }
+  #board.ruler, #board.fog { cursor:crosshair; }
+  #grid { position:absolute; inset:0; pointer-events:none; z-index:5;
+    background-image:linear-gradient(to right, rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.35) 1px, transparent 1px);
+    background-size:calc(100%/21) calc(100%/12); box-shadow:inset -1px -1px 0 rgba(255,255,255,.35); }
+  #board.nogrid #grid { display:none; }
+  .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:.4; font-size:2cqw; pointer-events:none; }
+  #fog { position:absolute; inset:0; display:grid; grid-template-columns:repeat(21,1fr); grid-template-rows:repeat(12,1fr); pointer-events:none; z-index:30; }
+  .fc { background:#090a0d; opacity:0; }
+  .fc.on { opacity:1; }
+  body.master #board.fog .fc.on { outline:1px dashed rgba(245,185,66,.35); outline-offset:-1px; }
+  #ruler { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:40; display:none; }
+  #rlabel { position:absolute; z-index:41; transform:translate(-50%,-130%); background:#000c; color:var(--acc); padding:.1cqw .8cqw; border-radius:.5cqw; font-size:1.3cqw; font-weight:700; white-space:nowrap; pointer-events:none; display:none; }
+  .token { position:absolute; z-index:20; width:calc(100%/21*.8); aspect-ratio:1; border-radius:50%; border:.25cqw solid #fff; box-shadow:0 .2cqw .6cqw rgba(0,0,0,.6); cursor:grab; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.3cqw; color:#fff; text-shadow:0 0 .3cqw #000; transition:left .12s, top .12s; }
+  #board.ruler .token, #board.fog .token { cursor:crosshair; }
+  .token.drag { cursor:grabbing; transition:none; z-index:25; transform:scale(1.15); }
+  .token.turn { box-shadow:0 0 0 .35cqw var(--acc), 0 0 1.6cqw .6cqw var(--acc); animation:pulse 1.4s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 .35cqw var(--acc), 0 0 .6cqw .1cqw var(--acc); } }
+  .token .lbl { position:absolute; top:100%; margin-top:.1cqw; white-space:nowrap; background:rgba(0,0,0,.75); padding:0 .5cqw; border-radius:.4cqw; font-size:1cqw; font-weight:600; }
+  .token .bars { position:absolute; top:100%; left:0; width:100%; display:flex; flex-direction:column; gap:.15cqw; margin-top:.15cqw; }
+  .token .bar1 { height:.7cqw; background:#000a; border-radius:.4cqw; overflow:hidden; }
+  .token .bar1 b { display:block; height:100%; }
+  .token.b1 .lbl { margin-top:1cqw; } .token.b2 .lbl { margin-top:1.85cqw; }
+  .token .conds { position:absolute; top:-.5cqw; left:50%; transform:translateX(-50%); display:flex; font-size:1.3cqw; line-height:1; white-space:nowrap; text-shadow:0 0 .3cqw #000; pointer-events:none; }
+  .token.hid { opacity:.45; border-style:dashed; }
+  .ping { position:absolute; z-index:45; width:6cqw; height:6cqw; margin:-3cqw 0 0 -3cqw; border-radius:50%; border:.5cqw solid var(--acc); pointer-events:none; animation:ping 1.6s ease-out forwards; }
+  .ping::after { content:attr(data-who); position:absolute; top:100%; left:50%; transform:translateX(-50%); background:#000c; color:var(--acc); font-size:1.1cqw; padding:0 .6cqw; border-radius:.4cqw; white-space:nowrap; }
+  @keyframes ping { 0% { transform:scale(.2); opacity:1; } 70% { opacity:1; } 100% { transform:scale(1.2); opacity:0; } }
+  #dice { position:fixed; right:14px; bottom:70px; width:300px; max-height:70vh; background:rgba(30,33,40,.94); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:12px; padding:12px; z-index:90; display:none; flex-direction:column; gap:8px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+  #dice .dh { display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  #dice .dq { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  #dice .dq button { justify-content:center; font-weight:600; }
+  #dice .dr { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  #dice input[type=text] { flex:1; min-width:0; width:auto; } #dice input[type=number] { width:56px; }
+  #dice #droll { background:var(--acc); color:#000; border-color:var(--acc); font-weight:600; }
+  #dlog { overflow:auto; display:flex; flex-direction:column-reverse; gap:5px; min-height:60px; max-height:220px; padding-top:4px; border-top:1px solid var(--line); }
+  .rl { background:#2a2e38; border:1px solid rgba(255,255,255,.05); border-radius:8px; padding:6px 10px; font-size:13px; }
+  .rl .tot { color:var(--acc); font-size:16px; } .rl small { opacity:.6; display:block; }
+  #dgl { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:149; display:none; filter:drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
+  .dnum { position:absolute; transform:translate(-50%,-50%); font-family:system-ui,sans-serif; font-weight:800; letter-spacing:-.02em; line-height:1; pointer-events:none; color:transparent; background:linear-gradient(180deg,#f6dc8e 0%,#d9aa45 55%,#a67a24 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(255,236,170,.25)); animation:numfade .35s ease-out both; }
+  @keyframes numfade { 0% { opacity:0; } 100% { opacity:1; } }
+  .dnum.crit { background-image:linear-gradient(180deg,#fffbe0,#ffd54a 60%,#e0a000); filter:drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(255,200,60,.7)); }
+  .dnum.fumble { background-image:linear-gradient(180deg,#ffb4ab,#e5493a 60%,#9c2a20); filter:drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(255,59,48,.5)); }
+  .dnum.drop { opacity:.4; animation:none; }
+  #dstage { position:fixed; inset:0; pointer-events:none; z-index:150; }
+  .die { position:absolute; left:0; top:0; width:72px; height:72px; will-change:transform; }
+  .die svg { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 8px 6px #000a); }
+  .die polygon, .die rect, .die circle.sh { fill:url(#dg); stroke:#fff; stroke-width:3; stroke-linejoin:round; }
+  .die .inner { fill:none; stroke:#ffffff55; stroke-width:2; }
+  .die text { fill:#fff; font:700 34px system-ui,sans-serif; text-anchor:middle; dominant-baseline:central; paint-order:stroke; stroke:#0008; stroke-width:4px; }
+  .die.drop { opacity:.35; filter:grayscale(1); }
+  .die.neg polygon, .die.neg rect, .die.neg circle.sh { fill:url(#dgn); }
+  .die.crit polygon, .die.crit rect, .die.crit circle.sh { fill:url(#dgc); } .die.crit svg { filter:drop-shadow(0 0 14px #ffd54a); }
+  .die.fumble polygon, .die.fumble rect, .die.fumble circle.sh { fill:url(#dgf); } .die.fumble svg { filter:drop-shadow(0 0 12px #ff3b30); }
+  .dtot { position:absolute; left:50%; transform:translateX(-50%) scale(.6); opacity:0; background:#000d; border:2px solid var(--acc); border-radius:14px; padding:6px 20px; text-align:center; transition:all .25s cubic-bezier(.3,1.6,.5,1); }
+  .dtot.in { opacity:1; transform:translateX(-50%) scale(1); } .dtot.out { opacity:0; transition:opacity .6s; }
+  .dtot b { font-size:40px; color:var(--acc); line-height:1.1; display:block; } .dtot small { opacity:.8; display:block; font-size:13px; }
+  .dtot.crit b { color:#ffd54a; text-shadow:0 0 14px #ffd54a; } .dtot.fumble b { color:#ff453a; text-shadow:0 0 14px #ff3b30; }
+  #toast { position:fixed; top:12px; left:50%; transform:translateX(-50%); background:#000d; border:1px solid var(--acc); border-radius:10px; padding:8px 16px; z-index:200; display:none; font-size:15px; }
+  #toast .tot { color:var(--acc); font-size:20px; font-weight:700; }
+  #menu { position:fixed; max-height:90vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px; display:none; z-index:100; flex-direction:column; gap:3px; min-width:210px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+  #menu button { text-align:left; background:transparent; border:1px solid transparent; padding:6px 8px; border-radius:6px; width:100%; }
+  #menu button:hover { background:#2a2e38; border-color:transparent; }
+  #menu .msep { height:1px; background:var(--line); margin:3px 2px; }
+  #menu .row { display:flex; gap:4px; flex-wrap:wrap; align-items:center; padding:3px 4px; }
+  #menu .row span { font-size:11px; opacity:.65; text-transform:uppercase; letter-spacing:.4px; margin-right:auto; }
+  #menu .row button { width:auto; padding:4px 7px; background:#2a2e38; border:1px solid var(--line); }
+  #menu .row button.on { background:var(--acc); color:#000; border-color:var(--acc); }
+  #menu #mDel { color:#ff6b6b; } #menu #mDel:hover { background:rgba(255,69,58,.15); }
+  #dock { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:80; display:flex; align-items:center; gap:6px; padding:6px 10px; background:rgba(30,33,40,.92); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.45); }
+  #dock .dsep { width:1px; height:22px; background:var(--line); margin:0 2px; }
+  #addPop { position:fixed; top:52px; left:12px; z-index:95; display:none; flex-direction:column; gap:8px; width:260px; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.5); }
+  #addPop.open { display:flex; }
+  #addPop .row { display:flex; gap:6px; align-items:center; }
+  #addPop input[type=text] { flex:1; width:auto; }
+  body:not(.session-on) .bar > :not(#sessionBtn):not(.sep) { display:none !important; }
+  body.session-on:not(.master) #sessionBtn { display:none !important; }
+  #roomBadge { font-size:12px; background:#2a2e38; border:1px solid var(--line); border-radius:6px; padding:4px 9px; }
+  body:not(.session-on) #dock, body:not(.session-on) #toggleAdd, body:not(.session-on) #diceBtn, body:not(.session-on) #roster { opacity:.35; pointer-events:none; }
+  #sessionGate { position:absolute; inset:0; z-index:70; background:rgba(20,22,27,.82); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:20px; }
+  body.session-on #sessionGate { display:none; }
+  #endModal, #importModal { position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.65); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; }
+  #endModal.open, #importModal.open { display:flex; }
+  #endModal .card, #importModal .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; width:360px; max-width:92vw; display:flex; flex-direction:column; gap:12px; box-shadow:0 12px 32px rgba(0,0,0,.6); }
+  #endModal h3, #importModal h3 { margin:0; font-size:16px; }
+  #endModal p, #importModal p { margin:0; font-size:13px; opacity:.8; }
+  #endModal .actions, #importModal .actions { display:flex; flex-direction:column; gap:8px; }
+  #impList { max-height:190px; overflow:auto; display:flex; flex-direction:column; gap:4px; background:#1c1f26; border:1px solid var(--line); border-radius:8px; padding:6px; }
+  .imp-item { display:flex; align-items:center; gap:8px; padding:4px 6px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .imp-item:hover { background:rgba(255,255,255,.06); }
+  .imp-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; border:1px solid rgba(255,255,255,.35); }
+  #logPanel { position:fixed; top:52px; right:12px; bottom:72px; width:310px; max-width:90vw; z-index:88; background:rgba(30,33,40,.94); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:12px; padding:12px; display:none; flex-direction:column; gap:8px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+  #logPanel.open { display:flex; }
+  #logPanel .lh { display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  #logList { flex:1; overflow:auto; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+  #logList:empty::before { content:"Nenhum evento registrado ainda."; opacity:.5; font-size:12px; }
+  .le { background:#2a2e38; border:1px solid rgba(255,255,255,.05); border-radius:8px; padding:6px 9px; }
+  .le small { opacity:.6; font-size:11px; display:block; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="toggleAdd"><span data-lucide="user-plus"></span> Personagem</button>
+  <span class="grp">
+    <select id="sceneSel" title="Cenário"></select>
+    <span class="mo">
+      <button id="sAdd" title="Novo cenário"><span data-lucide="plus"></span> Cenário</button>
+      <button id="sImport" title="Trazer personagens de outro cenário"><span data-lucide="users"></span> Trazer</button>
+      <button id="sRen" title="Renomear cenário"><span data-lucide="pencil"></span></button>
+      <button id="sDel" title="Excluir cenário"><span data-lucide="trash-2"></span></button>
+      <button id="img" title="Definir imagem do cenário"><span data-lucide="image"></span></button>
+      <button id="noimg" title="Remover imagem do cenário"><span data-lucide="x"></span></button>
+    </span>
+  </span>
+  <span class="sep"></span>
+  <span id="roomBadge" class="mo"></span>
+  <button id="sessionBtn" style="background:var(--acc);color:#000;border-color:var(--acc);font-weight:600"><span data-lucide="play"></span> Iniciar Sessão</button>
+  <button id="masterBtn" style="display:none"><span data-lucide="key-round"></span> Mestre</button>
+  <input id="file" type="file" accept="image/*" hidden>
+  <input id="tokFile" type="file" accept="image/*" hidden>
+  <input id="tokFile2" type="file" accept="image/*" hidden>
+</div>
+<div id="addPop">
+  <div class="row"><input id="name" type="text" placeholder="Nome do personagem" maxlength="24"><input id="color" type="color" value="#e74c3c" title="Cor"></div>
+  <div class="row"><input id="hpIn" type="number" min="1" max="9999" placeholder="HP máx" title="HP (vida) máximo" style="flex:1"><input id="peIn" type="number" min="1" max="9999" placeholder="PE máx" title="PE (energia / mana) máximo" style="flex:1"><button id="tokPhoto" title="Foto do personagem (opcional)"><span data-lucide="camera"></span></button></div>
+  <button id="add" style="justify-content:center;background:var(--acc);color:#000;border-color:var(--acc);font-weight:600">Adicionar ao tabuleiro</button>
+</div>
+<div id="dock">
+  <button id="mMove" class="on" title="Mover"><span data-lucide="move"></span> Mover</button>
+  <button id="mRuler" title="Régua"><span data-lucide="ruler"></span> Régua</button>
+  <span class="mo"><button id="mFog" title="Neblina de guerra"><span data-lucide="cloud-fog"></span> Neblina</button></span>
+  <span class="mo" id="fogTools" style="display:none"><button id="fogCover">Cobrir tudo</button> <button id="fogClear">Revelar tudo</button></span>
+  <span class="dsep"></span>
+  <button id="gridBtn" title="Mostrar/ocultar grade"><span data-lucide="grid-3x3"></span></button>
+  <button id="undo" title="Desfazer (Ctrl+Z)"><span data-lucide="undo-2"></span></button>
+  <span class="dsep"></span>
+  <button id="zOut" title="Menos zoom"><span data-lucide="zoom-out"></span></button>
+  <button id="zReset" title="Zoom 100%"><span data-lucide="maximize-2"></span></button>
+  <button id="zIn" title="Mais zoom"><span data-lucide="zoom-in"></span></button>
+  <span class="dsep"></span>
+  <button id="diceBtn" title="Dados"><span data-lucide="dices"></span> Dados</button>
+  <button id="logBtn" title="Relatório da sessão"><span data-lucide="scroll-text"></span> Relatório</button>
+</div>
+<div id="roster" class="bar"></div>
+<main id="main">
+  <div id="sessionGate">
+    <span data-lucide="lock" style="width:32px;height:32px;opacity:.7"></span>
+    <b>Sessão não iniciada</b>
+    <span style="font-size:13px;opacity:.65">Aguardando o mestre iniciar a sessão para liberar o tabuleiro.</span>
+  </div>
+  <div id="frame">
+    <div id="colsHdr"></div>
+    <div id="rowsHdr"></div>
+    <div id="board">
+      <div id="grid"></div><div class="empty" id="empty">Adicione uma imagem do ambiente</div>
+      <div id="fog"></div>
+      <svg id="ruler" viewBox="0 0 21 12" preserveAspectRatio="none">
+        <g id="rCells"></g>
+        <line id="rlineBg" stroke="rgba(0,0,0,.55)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <line id="rline" stroke="#f5b942" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <circle id="rStart" r="0.14" fill="#f5b942" stroke="#000" stroke-width="0.04"/>
+        <circle id="rEnd" r="0.14" fill="#f5b942" stroke="#000" stroke-width="0.04"/>
+      </svg>
+      <div id="rlabel"></div>
+    </div>
+  </div>
+</main>
+<div id="endModal">
+  <div class="card">
+    <h3>Finalizar Sessão</h3>
+    <p id="endSummary">0 eventos registrados no relatório.</p>
+    <div class="actions">
+      <button id="dlCsv" style="justify-content:center"><span data-lucide="download"></span> Baixar Relatório (CSV / Excel)</button>
+      <button id="confirmEnd" disabled style="justify-content:center;background:#c0392b;border-color:#c0392b;color:#fff;font-weight:600;opacity:.5"><span data-lucide="check-circle"></span> Confirmar Download e Finalizar</button>
+      <button id="cancelEnd" style="justify-content:center">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div id="importModal">
+  <div class="card">
+    <h3>Trazer personagens</h3>
+    <p>Uma persona nunca fica duplicada no mesmo cenário. <b>Duplicar</b> copia só quem ainda não está aqui; <b>Substituir</b> também sobrescreve posição e status de quem já está; <b>Mover</b> tira da origem.</p>
+    <select id="impFrom"></select>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.8">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="impAll" checked> Selecionar todos</label>
+      <span id="impCount"></span>
+    </div>
+    <div id="impList"></div>
+    <div class="actions">
+      <button data-imp="duplicate" style="justify-content:center;background:var(--acc);color:#000;border-color:var(--acc);font-weight:600"><span data-lucide="copy"></span> Duplicar (só quem ainda não está aqui)</button>
+      <button data-imp="replace" style="justify-content:center;background:#c0392b;border-color:#c0392b;color:#fff;font-weight:600"><span data-lucide="refresh-cw"></span> Substituir (atualizar quem já está aqui)</button>
+      <button data-imp="move" style="justify-content:center"><span data-lucide="arrow-right"></span> Mover (tirar do cenário de origem)</button>
+      <button id="impCancel" style="justify-content:center">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div id="logPanel">
+  <div class="lh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="scroll-text"></span> Relatório da Sessão</b><button id="logX"><span data-lucide="x"></span></button></div>
+  <div id="logList"></div>
+</div>
+<div id="toast"></div>
+<canvas id="dgl"></canvas>
+<div id="dstage"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <radialGradient id="dg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#7c8cff"/><stop offset="1" stop-color="#2a2f8f"/></radialGradient>
+  <radialGradient id="dgn" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#b57cff"/><stop offset="1" stop-color="#4a1f7a"/></radialGradient>
+  <radialGradient id="dgc" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
+  <radialGradient id="dgf" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ff7a70"/><stop offset="1" stop-color="#7a1010"/></radialGradient>
+</defs></svg>
+<div id="dice">
+  <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="dices"></span> Dados</b><button id="diceX"><span data-lucide="x"></span></button></div>
+  <div class="dq" id="dq"></div>
+  <div class="dr"><input id="dexpr" type="text" placeholder="2d6+3  ou  1d20+5"><button id="droll">Rolar</button></div>
+  <div class="dr"><span style="font-size:12px;opacity:.7">Mod:</span><input id="dmod" type="number" value="0" title="Modificador" style="width:58px"><button id="dadv" style="flex:1;justify-content:center" title="Rola 2d20 e pega o maior">Vantagem</button><button id="ddis" style="flex:1;justify-content:center" title="Rola 2d20 e pega o menor">Desvant.</button></div>
+  <div class="dr" style="justify-content:space-between;font-size:12px;opacity:.85"><label><input type="checkbox" id="danim" checked> Animação</label><label><input type="checkbox" id="dsnd" checked> Som</label><label class="mo"><input type="checkbox" id="dsec"> Secreta</label></div>
+  <div id="dlog"></div>
+</div>
+<div id="menu">
+  <button id="mRename"><span data-lucide="pencil"></span> Renomear</button>
+  <button id="mColor"><span data-lucide="palette"></span> Mudar cor</button>
+  <button id="mImg"><span data-lucide="image"></span> Mudar imagem</button>
+  <button id="mNoImg"><span data-lucide="image-off"></span> Tirar imagem</button>
+  <div class="msep"></div>
+  <button id="mHp"><span data-lucide="heart"></span> Definir HP máximo…</button>
+  <button id="mDmg"><span data-lucide="heart-pulse"></span> Adicionar / subtrair HP…</button>
+  <button id="mPe"><span data-lucide="zap"></span> Definir Mana (PE) máxima…</button>
+  <button id="mPeUse"><span data-lucide="sparkles"></span> Adicionar / subtrair Mana (PE)…</button>
+  <div class="msep"></div>
+  <div class="row"><span>Tamanho</span><button data-sz="1">1×1</button><button data-sz="2">2×2</button><button data-sz="3">3×3</button></div>
+  <div class="msep mo"></div>
+  <button id="mFree" class="mo"><span data-lucide="unlock"></span> Liberar p/ todos</button>
+  <button id="mDel" class="mo"><span data-lucide="trash-2"></span> Remover</button>
+  <input id="mColorIn" type="color" hidden>
+</div>
+<script>
+const COLS = 21, ROWS = 12, LETTERS = 'ABCDEFGHIJKLMNOPQRSTU';
+const DICE = [4, 6, 8, 10, 12, 20];
+const $ = id => document.getElementById(id);
+const board = $('board'), frame = $('frame');
+const icons = () => { try { lucide.createIcons(); } catch {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+for (let i = 0; i < COLS; i++) $('colsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${LETTERS[i]}</div>`);
+for (let i = 1; i <= ROWS; i++) $('rowsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${i}</div>`);
+const fogCells = [];
+for (let i = 0; i < COLS * ROWS; i++) { const d = document.createElement('div'); d.className = 'fc'; $('fog').appendChild(d); fogCells.push(d); }
+
+const sala = new URLSearchParams(location.search).get('sala') || 'mesa';
+const pid = ls.get('pid') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+ls.set('pid', pid);
+let S = { master: false, needsAuth: false, me: null, scenes: [], current: null, tokens: [], init: { list: [], turnId: null, round: 1 } };
+let fogSet = new Set(), ws, reconnectT, mode = 'move', pendingImg = null, menuId = null;
+let sessionActive = false, sessionLog = [];
+const addLog = (type, actor, detail) => {
+  if (!sessionActive) return;
+  const entry = { time: new Date().toLocaleTimeString('pt-BR'), type, actor, detail };
+  sessionLog.push(entry);
+  const el = document.createElement('div'); el.className = 'le';
+  el.innerHTML = `<small>${entry.time} · ${esc(entry.type)}</small><b>${esc(entry.actor)}</b>: ${esc(entry.detail)}`;
+  $('logList').appendChild(el);
+  $('logList').scrollTop = $('logList').scrollHeight;
+};
+function setSession(v) {
+  sessionActive = !!v;
+  document.body.classList.toggle('session-on', sessionActive);
+  const b = $('sessionBtn');
+  if (b) {
+    b.innerHTML = sessionActive ? '<span data-lucide="square"></span> Finalizar Sessão' : '<span data-lucide="play"></span> Iniciar Sessão';
+    b.style.background = sessionActive ? '#c0392b' : 'var(--acc)';
+    b.style.borderColor = sessionActive ? '#c0392b' : 'var(--acc)';
+    b.style.color = sessionActive ? '#fff' : '#000';
+    icons();
+  }
+}
+const pname = () => (S.tokens.find(t => t.owner === S.me)?.name || 'Jogador').slice(0, 24);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('danim').checked = false;
+const canControl = t => S.master || !t.owner || t.owner === S.me;
+
+// tamanho / zoom
+const Z = { z: 1, x: 0, y: 0 };
+const applyZ = () => { frame.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.z})`; };
+function fit() {
+  const m = $('main'), cs = getComputedStyle(m), w = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  frame.style.width = Math.max(240, Math.min(w, (h - 22) * COLS / ROWS + 28)) + 'px';
+}
+new ResizeObserver(fit).observe($('main')); fit();
+function zoomAt(f, cx, cy) {
+  const r = frame.getBoundingClientRect(), nz = Math.max(1, Math.min(5, Z.z * f));
+  if (nz === Z.z) return;
+  const lx = (cx - r.left) / Z.z, ly = (cy - r.top) / Z.z, bl = r.left - Z.x, bt = r.top - Z.y;
+  Z.x = cx - lx * nz - bl; Z.y = cy - ly * nz - bt; Z.z = nz;
+  if (nz === 1) { Z.x = 0; Z.y = 0; }
+  applyZ();
+}
+$('main').addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+const mainCenter = () => { const r = $('main').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+$('zIn').onclick = () => zoomAt(1.3, ...mainCenter());
+$('zOut').onclick = () => zoomAt(1 / 1.3, ...mainCenter());
+$('zReset').onclick = () => { Z.z = 1; Z.x = 0; Z.y = 0; applyZ(); };
+
+// conexão
+const getPw = () => { try { return sessionStorage.getItem('mpw'); } catch { return null; } };
+const setPw = v => { try { v ? sessionStorage.setItem('mpw', v) : sessionStorage.removeItem('mpw'); } catch {} };
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+// login do mestre: devolve true/false conforme a resposta do servidor (null = sem resposta)
+const authWaiters = [];
+function authenticate(password) {
+  return new Promise(resolve => {
+    const w = v => { clearTimeout(t); resolve(v); };
+    const t = setTimeout(() => { const i = authWaiters.indexOf(w); if (i >= 0) authWaiters.splice(i, 1); resolve(null); }, 6000);
+    authWaiters.push(w);
+    if (!ws || ws.readyState !== 1) return w(null);
+    send({ type: 'auth', password });
+  });
+}
+
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?sala=' + encodeURIComponent(sala) + '&pid=' + encodeURIComponent(pid));
+  ws.onopen = () => {};
+  ws.onclose = () => { clearTimeout(reconnectT); reconnectT = setTimeout(connect, 1500); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    switch (m.type) {
+      case 'state':
+        S.needsAuth = m.needsAuth; S.me = m.me; S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens; S.init = m.init;
+        setMaster(m.master); setSession(m.sessionActive); setImage(m.image); setFog(m.fog); renderAll();
+        $('dlog').innerHTML = ''; m.rolls.forEach(r => logRoll(r, false));
+        if (!m.master && m.needsAuth && getPw()) authenticate(getPw()).then(ok => { if (ok === false) setPw(null); });
+        break;
+      case 'auth':
+        if (m.master) setMaster(true); else { setMaster(false); setPw(null); }   // senha errada: nunca fica como mestre
+        authWaiters.splice(0).forEach(w => w(!!m.master));
+        break;
+      case 'image': if (m.id === S.current) setImage(m.image); break;
+      case 'scene': S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens || []; S.init = m.init || S.init; setImage(m.image); setFog(m.fog); renderAll(); break;
+      case 'scenes': S.scenes = m.scenes; S.current = m.current; renderScenes(); renderRoster(); break;
+      case 'fog': setFog(m.fog); break;
+      case 'session': setSession(m.active); if (!m.active) { sessionLog = []; $('dlog').innerHTML = ''; $('logList').innerHTML = ''; } break;
+      case 'tokens': S.tokens = m.tokens; renderTokens(); renderRoster(); break;
+      case 'moved': { const t = S.tokens.find(t => t.id === m.id); if (t) { const from = `${LETTERS[t.col]}${t.row + 1}`, to = `${LETTERS[m.col]}${m.row + 1}`; t.col = m.col; t.row = m.row; addLog('Movimento', t.name, `${from} -> ${to}`); renderTokens(); renderRoster(); } break; }
+      case 'roll': addLog('Dado', m.roll.who, `${m.roll.expr} = ${m.roll.total}${m.roll.secret ? ' (secreta)' : ''}`); enqueueRoll(m.roll); break;
+      case 'ping': showPing(m); break;
+      case 'toast': toast(esc(m.msg)); break;
+      case 'error': alert(m.msg); break;
+    }
+  };
+}
+connect();
+
+function setMaster(v) {
+  S.master = v; document.body.classList.toggle('master', v);
+  $('masterBtn').style.display = (!v && S.needsAuth) ? '' : 'none';
+  $('sceneSel').disabled = !v;
+  if (!v && mode === 'fog') setMode('move');
+  renderTokens(); renderRoster();
+}
+function setImage(src) { board.style.backgroundImage = src ? `url(${src})` : 'none'; $('empty').style.display = src ? 'none' : 'flex'; }
+function setFog(arr) { fogSet = new Set(arr); fogCells.forEach((d, i) => d.classList.toggle('on', fogSet.has(i))); }
+
+// render
+function renderAll() { renderScenes(); renderTokens(); renderRoster(); }
+function renderScenes() {
+  $('sceneSel').innerHTML = S.scenes.map(s => `<option value="${s.id}" ${s.id === S.current ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+}
+const tokEls = new Map();
+let drag = null;
+const hpColor = t => { const r = t.hp / (t.maxHp || 1); return r > .5 ? '#4cd964' : r > .25 ? '#f5b942' : '#ff453a'; };
+function renderTokens() {
+  const ids = new Set(S.tokens.map(t => t.id));
+  for (const [id, el] of tokEls) if (!ids.has(id)) { el.remove(); tokEls.delete(id); }
+  const seen = {};
+  S.tokens.forEach(t => {
+    let el = tokEls.get(t.id);
+    if (!el) { el = document.createElement('div'); el.className = 'token'; el.dataset.id = t.id; board.appendChild(el); tokEls.set(t.id, el); }
+    const sz = t.size || 1, k = t.col + ',' + t.row, n = seen[k] = (seen[k] || 0) + 1;
+    const hasHp = t.hp !== undefined && t.hp !== null, hasPe = t.pe !== undefined && t.pe !== null;
+    el.style.background = t.img ? `center/cover url(${t.img})` : t.color;
+    el.style.borderColor = t.img ? t.color : '#fff';
+    el.style.width = `calc(100% / ${COLS} * ${sz - 0.2})`;
+    el.style.fontSize = (1.3 * sz) + 'cqw';
+    el.style.cursor = canControl(t) ? '' : 'not-allowed';
+    el.innerHTML = (t.img ? '' : esc(t.name.slice(0, 2).toUpperCase())) +
+      (t.conds && t.conds.length ? `<span class="conds">${t.conds.join('')}</span>` : '') +
+      (hasHp || hasPe ? `<span class="bars">` +
+        (hasHp ? `<span class="bar1"><b style="width:${Math.max(0, Math.min(100, t.hp / (t.maxHp || 1) * 100))}%;background:${hpColor(t)}"></b></span>` : '') +
+        (hasPe ? `<span class="bar1"><b style="width:${Math.max(0, Math.min(100, t.pe / (t.maxPe || 1) * 100))}%;background:#3b82f6"></b></span>` : '') + `</span>` : '') +
+      `<span class="lbl">${esc(t.name)}</span>`;
+    el.title = `${t.name} — ${LETTERS[t.col]}${t.row + 1}` + (hasHp ? ` — HP ${t.hp}/${t.maxHp}` : '') + (hasPe ? ` — PE ${t.pe}/${t.maxPe}` : '') + (t.ownerName ? ` — de ${t.ownerName}` : '');
+    el.classList.toggle('b1', hasHp !== hasPe); el.classList.toggle('b2', hasHp && hasPe);
+    el.classList.toggle('hid', !!t.hidden);
+    if (!(drag && drag.id === t.id)) {
+      el.style.left = `calc(${t.col} * 100% / ${COLS} + 100% / ${COLS} * .1 + ${(n - 1) * 0.15}cqw)`;
+      el.style.top = `calc(${t.row} * 100% / ${ROWS} + 100% / ${ROWS} * .1 + ${(n - 1) * 0.15}cqw)`;
+    }
+  });
+}
+function renderRoster() {
+  const r = $('roster'); r.innerHTML = '';
+  S.tokens.forEach(t => {
+    const c = document.createElement('div'); c.className = 'chip';
+    const dot = t.img ? `background-image:url(${t.img});border-color:${t.color}` : `background:${t.color}`;
+    const hp = (t.hp !== undefined && t.hp !== null) ? ` <small style="display:inline-flex;align-items:center;gap:2px"><span data-lucide="heart"></span>${t.hp}/${t.maxHp}</small>` : '';
+    const pe = (t.pe !== undefined && t.pe !== null) ? ` <small style="display:inline-flex;align-items:center;gap:2px"><span data-lucide="zap"></span>${t.pe}/${t.maxPe}</small>` : '';
+    const g = t.gid || t.id, others = (S.scenes || []).filter(sc => sc.id !== S.current && (sc.tokens || []).some(x => (x.gid || x.id) === g)).map(sc => esc(sc.name));
+    const sc = others.length ? ` <small style="opacity:.6" title="Também em: ${others.join(', ')}">(${others.join(', ')})</small>` : '';
+    c.innerHTML = `<span class="nm" style="cursor:default"><i style="${dot}"></i>${esc(t.name)}${sc}${hp}${pe}</span>`;
+    r.appendChild(c);
+  });
+  icons();
+  }
+
+// ferramentas
+function setMode(m) {
+  mode = m;
+  [['move', 'mMove'], ['ruler', 'mRuler'], ['fog', 'mFog']].forEach(([k, id]) => $(id).classList.toggle('on', k === m));
+  board.classList.toggle('ruler', m === 'ruler'); board.classList.toggle('fog', m === 'fog');
+  $('fogTools').style.display = m === 'fog' ? 'inline-flex' : 'none';
+  hideRuler();
+}
+$('mMove').onclick = () => setMode('move');
+$('mRuler').onclick = () => setMode(mode === 'ruler' ? 'move' : 'ruler');
+$('mFog').onclick = () => setMode(mode === 'fog' ? 'move' : 'fog');
+$('fogCover').onclick = () => send({ type: 'fogAll', hidden: true });
+$('fogClear').onclick = () => send({ type: 'fogAll', hidden: false });
+$('gridBtn').onclick = () => board.classList.toggle('nogrid');
+$('undo').onclick = () => send({ type: 'undo' });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { hideRuler(); hideMenu(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); send({ type: 'undo' }); }
+});
+
+function cellAt(e) {
+  const b = board.getBoundingClientRect();
+  return { col: Math.max(0, Math.min(COLS - 1, Math.floor((e.clientX - b.left) / b.width * COLS))),
+           row: Math.max(0, Math.min(ROWS - 1, Math.floor((e.clientY - b.top) / b.height * ROWS))) };
+}
+let rulerStart = null, fogPaint = null, pan = null, pingT = null;
+function hideRuler() { rulerStart = null; $('ruler').style.display = 'none'; $('rlabel').style.display = 'none'; $('rCells').innerHTML = ''; }
+function rulerPath(a, c) {
+  const cells = [];
+  const dx = c.col - a.col, dy = c.row - a.row, steps = Math.max(Math.abs(dx), Math.abs(dy));
+  for (let i = 0; i <= steps; i++) {
+    const t = steps ? i / steps : 0;
+    cells.push({ col: Math.round(a.col + dx * t), row: Math.round(a.row + dy * t) });
+  }
+  return cells;
+}
+function drawRuler(c) {
+  const a = rulerStart, l = $('rline'), lbBg = $('rlineBg');
+  const x1 = a.col + .5, y1 = a.row + .5, x2 = c.col + .5, y2 = c.row + .5;
+  [l, lbBg].forEach(el => { el.setAttribute('x1', x1); el.setAttribute('y1', y1); el.setAttribute('x2', x2); el.setAttribute('y2', y2); });
+  $('rStart').setAttribute('cx', x1); $('rStart').setAttribute('cy', y1);
+  $('rEnd').setAttribute('cx', x2); $('rEnd').setAttribute('cy', y2);
+  $('rCells').innerHTML = rulerPath(a, c).slice(1).map(p => `<rect x="${p.col + 0.04}" y="${p.row + 0.04}" width="0.92" height="0.92" rx="0.1" fill="rgba(245,185,66,0.22)" stroke="rgba(245,185,66,0.55)" stroke-width="0.03"/>`).join('');
+  $('ruler').style.display = 'block';
+  const dx = Math.abs(c.col - a.col), dy = Math.abs(c.row - a.row);
+  const d = Math.max(dx, dy) + Math.floor(Math.min(dx, dy) / 2);
+  const lb = $('rlabel');
+  lb.textContent = `${d} ${d === 1 ? 'casa' : 'casas'} · ${(d * 1.5).toFixed(1).replace('.', ',')} m` + (Math.min(dx, dy) > 1 ? ' · diagonal 1-2-1' : '');
+  const midX = (a.col + c.col + 1) / 2, midY = (a.row + c.row + 1) / 2;
+  lb.style.left = (midX / COLS * 100) + '%';
+  lb.style.top = (midY / ROWS * 100) + '%';
+  lb.style.transform = midY < 1.2 ? 'translate(-50%, 35%)' : 'translate(-50%, -130%)';
+  lb.style.display = 'block';
+}
+function paintFog(c) {
+  const i = c.row * COLS + c.col; if (fogPaint.cells.has(i)) return;
+  fogPaint.cells.add(i); fogCells[i].classList.toggle('on', fogPaint.hidden);
+}
+function doPing(e) {
+  const b = board.getBoundingClientRect();
+  send({ type: 'ping', name: pname(), fx: (e.clientX - b.left) / b.width, fy: (e.clientY - b.top) / b.height });
+}
+function showPing(m) {
+  const d = document.createElement('div'); d.className = 'ping'; d.dataset.who = m.who;
+  d.style.left = (m.fx * 100) + '%'; d.style.top = (m.fy * 100) + '%'; board.appendChild(d); setTimeout(() => d.remove(), 1700);
+}
+
+board.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; hideMenu();
+  if (mode === 'move') {
+    const el = e.target.closest('.token');
+    if (el) {
+      const t = S.tokens.find(t => t.id === el.dataset.id);
+      if (!t || !canControl(t)) { toast('🔒 Esse personagem é de ' + esc(t && t.ownerName || 'outro jogador')); return; }
+      const r = el.getBoundingClientRect();
+      drag = { el, id: t.id, size: t.size || 1, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      el.classList.add('drag'); el.setPointerCapture(e.pointerId);
+    } else {
+      if (e.shiftKey) return doPing(e);
+      const sx = e.clientX, sy = e.clientY, ev = { clientX: sx, clientY: sy };
+      clearTimeout(pingT); pingT = setTimeout(() => { pan = null; doPing(ev); }, 550);   // clique longo = ping
+      pan = { sx, sy, x0: Z.x, y0: Z.y }; board.setPointerCapture(e.pointerId);
+    }
+  } else if (mode === 'ruler') {
+    rulerStart = cellAt(e); drawRuler(rulerStart); board.setPointerCapture(e.pointerId);
+  } else if (mode === 'fog' && S.master) {
+    const c = cellAt(e); fogPaint = { hidden: !fogSet.has(c.row * COLS + c.col), cells: new Set() };
+    paintFog(c); board.setPointerCapture(e.pointerId);
+  }
+});
+board.addEventListener('pointermove', e => {
+  if (drag) {
+    const b = board.getBoundingClientRect(), k = b.width / board.offsetWidth;
+    drag.el.style.left = ((e.clientX - drag.dx - b.left) / k) + 'px'; drag.el.style.top = ((e.clientY - drag.dy - b.top) / k) + 'px';
+  } else if (pan) {
+    const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
+    if (Math.hypot(dx, dy) > 8) clearTimeout(pingT);
+    if (Z.z > 1) { Z.x = pan.x0 + dx; Z.y = pan.y0 + dy; applyZ(); }
+  } else if (mode === 'ruler' && rulerStart && e.buttons) drawRuler(cellAt(e));
+  else if (fogPaint) paintFog(cellAt(e));
+});
+board.addEventListener('pointerup', e => {
+  clearTimeout(pingT); pan = null;
+  if (drag) {
+    const b = board.getBoundingClientRect(), cw = b.width / COLS, ch = b.height / ROWS;
+    const col = Math.max(0, Math.min(COLS - drag.size, Math.round((e.clientX - drag.dx - b.left) / cw - 0.1)));
+    const row = Math.max(0, Math.min(ROWS - drag.size, Math.round((e.clientY - drag.dy - b.top) / ch - 0.1)));
+    const t = S.tokens.find(t => t.id === drag.id);
+    if (t) { t.col = col; t.row = row; }
+    send({ type: 'moveToken', id: drag.id, col, row });
+    drag.el.classList.remove('drag'); drag = null; renderTokens(); renderRoster();
+  }
+  if (fogPaint) { send({ type: 'fog', cells: [...fogPaint.cells], hidden: fogPaint.hidden }); fogPaint = null; }
+});
+
+// imagens
+function loadImg(file) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+async function tokenImage(file) {
+  const i = await loadImg(file), c = document.createElement('canvas'); c.width = c.height = 96;
+  const m = Math.min(i.width, i.height);
+  c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, 96, 96);
+  URL.revokeObjectURL(i.src); return c.toDataURL('image/jpeg', 0.75);
+}
+async function sceneImage(file) {
+  const i = await loadImg(file); let max = 1920, q = 0.85, url = '';
+  for (let n = 0; n < 10; n++) {
+    const s = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas');
+    c.width = Math.round(i.width * s); c.height = Math.round(i.height * s);
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    url = c.toDataURL('image/jpeg', q); if (url.length < 850000) break;
+    max *= 0.85; q = Math.max(0.5, q - 0.05);
+  }
+  URL.revokeObjectURL(i.src); return url;
+}
+$('img').onclick = () => $('file').click();
+$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) send({ type: 'setImage', image: await sceneImage(f) }); };
+$('noimg').onclick = () => send({ type: 'clearImage' });
+$('tokPhoto').onclick = () => $('tokFile').click();
+$('tokFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { pendingImg = await tokenImage(f); $('tokPhoto').innerHTML = '<span data-lucide="camera"></span><span data-lucide="check"></span>'; icons();  } };
+$('tokFile2').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f && menuId) send({ type: 'editToken', id: menuId, img: await tokenImage(f) }); };
+
+//  personagens
+$('toggleAdd').onclick = e => {
+  e.stopPropagation();
+  if (!S.master && S.tokens.some(t => t.owner === S.me)) return toast('Você já possui um personagem nesta sala.');
+  $('addPop').classList.toggle('open'); if ($('addPop').classList.contains('open')) $('name').focus();
+};
+document.addEventListener('click', e => { if (!$('addPop').contains(e.target) && e.target !== $('toggleAdd')) $('addPop').classList.remove('open'); });
+$('add').onclick = () => {
+  const name = $('name').value.trim() || 'Herói ' + (S.tokens.length + 1);
+  send({ type: 'addToken', name, color: $('color').value, img: pendingImg, owner: pname(), col: 0, row: 0,
+    hp: parseInt($('hpIn').value) || undefined, pe: parseInt($('peIn').value) || undefined });
+  $('name').value = ''; $('hpIn').value = ''; $('peIn').value = ''; pendingImg = null; $('tokPhoto').innerHTML = '<span data-lucide="camera"></span>'; icons();   $('addPop').classList.remove('open');
+};
+$('name').addEventListener('keydown', e => e.key === 'Enter' && $('add').click());
+
+//  cenários 
+$('sceneSel').onchange = e => send({ type: 'switchScene', id: e.target.value });
+$('sAdd').onclick = () => { const n = prompt('Nome do novo cenário:'); if (n !== null) send({ type: 'addScene', name: n }); };
+$('sRen').onclick = () => { const s = S.scenes.find(s => s.id === S.current); const n = s && prompt('Novo nome:', s.name); if (n) send({ type: 'renameScene', id: S.current, name: n }); };
+$('sDel').onclick = () => { const s = S.scenes.find(s => s.id === S.current); if (s && confirm('Excluir o cenário "' + s.name + '"?')) send({ type: 'deleteScene', id: S.current }); };
+function renderImportList() {
+  const src = S.scenes.find(s => s.id === $('impFrom').value);
+  const toks = (src && src.tokens) || [];
+  const here = new Set((S.tokens || []).map(x => x.gid || x.id));
+  $('impAll').checked = true;
+  $('impList').innerHTML = toks.length ? toks.map(t => `<label class="imp-item"><input type="checkbox" value="${esc(t.id)}" checked><span class="imp-dot" style="background:${esc(t.color)}"></span><span>${esc(t.name)}</span>${here.has(t.gid || t.id) ? '<small style="opacity:.55">(já está aqui)</small>' : ''}</label>`).join('') : '<span style="opacity:.55;font-size:12px;padding:4px">Nenhum personagem neste cenário.</span>';
+  $('impCount').textContent = `${toks.length} encontrado(s)`;
+}
+$('impFrom').onchange = renderImportList;
+$('impAll').onchange = () => { $('impList').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = $('impAll').checked); };
+$('sImport').onclick = () => {
+  const others = S.scenes.filter(s => s.id !== S.current);
+  if (!others.length) return toast('Crie outro cenário primeiro para poder trazer personagens.');
+  $('impFrom').innerHTML = others.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${(s.tokens || []).length})</option>`).join('');
+  renderImportList();
+  $('importModal').classList.add('open');
+  lucide.createIcons();
+};
+$('impCancel').onclick = () => $('importModal').classList.remove('open');
+$('importModal').querySelectorAll('[data-imp]').forEach(b => b.onclick = () => {
+  const ids = [...$('impList').querySelectorAll('input[type=checkbox]:checked')].map(c => c.value);
+  if (!ids.length) return toast('Selecione ao menos um personagem.');
+  const mode = b.dataset.imp;
+  send({ type: 'importTokens', fromSceneId: $('impFrom').value, mode, ids });
+  $('importModal').classList.remove('open');
+});
+
+//  mestre / link 
+$('masterBtn').onclick = async () => {
+  const p = prompt('Senha do mestre:'); if (!p) return;
+  const ok = await authenticate(p);
+  if (ok) setPw(p); else alert(ok === null ? 'Sem resposta do servidor. Tente de novo.' : 'Senha incorreta.');
+};
+
+// animação dos dados
+['danim', 'dsnd'].forEach(id => { const v = ls.get(id); if (v !== null) $(id).checked = v === '1'; $(id).onchange = () => ls.set(id, $(id).checked ? '1' : '0'); });
+const SHAPES = {
+  4: '<polygon points="50,6 95,90 5,90"/>', 6: '<rect x="12" y="12" width="76" height="76" rx="12"/>',
+  8: '<polygon points="50,3 94,50 50,97 6,50"/><path class="inner" d="M6 50H94"/>',
+  10: '<polygon points="50,3 93,38 50,97 7,38"/><path class="inner" d="M7 38H93M50 3V97"/>',
+  12: '<polygon points="50,4 96,38 79,93 21,93 4,38"/>',
+  20: '<polygon points="50,3 93,27 93,73 50,97 7,73 7,27"/><path class="inner" d="M50 3L93 73H7ZM50 97L7 27H93Z"/>'
+};
+function dieEl(sides, sign) {
+  const d = document.createElement('div'); d.className = 'die' + (sign < 0 ? ' neg' : '');
+  const shape = SHAPES[sides] || '<circle class="sh" cx="50" cy="50" r="44"/>';
+  d.innerHTML = `<svg viewBox="0 0 100 100">${shape}<text x="50" y="${sides === 4 ? 64 : 52}" font-size="${sides >= 100 ? 26 : 34}">?</text></svg>`;
+  return d;
+}
+let actx;
+function clack() {
+  if (!$('dsnd').checked) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const n = Math.floor(actx.sampleRate * 0.07), buf = actx.createBuffer(1, n, actx.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const src = actx.createBufferSource(), g = actx.createGain(), f = actx.createBiquadFilter();
+    src.buffer = buf; g.gain.value = 0.22; f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2000;
+    src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+  } catch {}
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let rollQueue = Promise.resolve();
+function enqueueRoll(r) {
+  if (!$('danim').checked || !r.dice) { logRoll(r, true); return; }
+  rollQueue = rollQueue.then(() => playRoll(r)).catch(() => { if (!r._logged) { r._logged = true; logRoll(r, true); } });
+}
+
+// ===== dados em vídeo (chroma key por WebGL) =====
+// Medido nos vídeos: cor do fundo verde (key), centro do dado (cx,cy), centro da face de cima (fx,fy),
+// segundo em que o dado assenta (settle) e tamanho do número (fs, fração da largura do vídeo).
+const DV = {
+  4:  { key: [15, 209, 26],  cx: .5000, cy: .5389, fx: .5016, fy: .5083, settle: 1.67, fs: .069 },
+  6:  { key: [22, 198, 33],  cx: .4984, cy: .5111, fx: .5000, fy: .5056, settle: 1.42, fs: .094 },
+  8:  { key: [67, 207, 62],  cx: .4969, cy: .4917, fx: .4969, fy: .4694, settle: 1.46, fs: .056 },
+  10: { key: [24, 207, 32],  cx: .5000, cy: .5111, fx: .5000, fy: .4944, settle: 1.46, fs: .084 },
+  12: { key: [74, 215, 79],  cx: .5000, cy: .5194, fx: .5000, fy: .5139, settle: 1.54, fs: .058 },
+  20: { key: [47, 215, 67],  cx: .5000, cy: .5194, fx: .5000, fy: .5222, settle: 1.58, fs: .063 }
+};
+const VW = 640, VH = 360, KEY_TH = [0.10, 0.22];     // tamanho do vídeo e limiares do chroma key
+const videoUrls = {};                                  // baixa cada vídeo uma vez e reaproveita (início instantâneo)
+function videoUrl(n) {
+  if (!videoUrls[n]) videoUrls[n] = fetch(`dados/d${n}.mp4`).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => `dados/d${n}.mp4`);
+  return videoUrls[n];
+}
+let GLR = null;
+function glInit() {
+  if (GLR !== null) return GLR || null;
+  try {
+    const cv = $('dgl'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) { GLR = false; return null; }
+    const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, `
+      attribute vec2 a; uniform vec2 u_res, u_center, u_size, u_pivot; uniform float u_rot, u_flip; varying vec2 v_uv;
+      void main() {
+        vec2 p = (a - u_pivot) * u_size; p.x *= u_flip;
+        float c = cos(u_rot), s = sin(u_rot); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c) + u_center;
+        gl_Position = vec4(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0, 0.0, 1.0); v_uv = a;
+      }`));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, `
+      precision mediump float; uniform sampler2D t; uniform vec3 u_key; uniform vec2 u_th; uniform float u_dim, u_neg; varying vec2 v_uv;
+      vec2 cc(vec3 c) { float y = dot(c, vec3(.299, .587, .114)); return vec2((c.b - y) * .565, (c.r - y) * .713); }
+      void main() {
+        vec3 p = texture2D(t, v_uv).rgb;
+        float a = smoothstep(u_th.x, u_th.y, distance(cc(p), cc(u_key)));   // distância de croma até o verde do fundo
+        vec3 c = p;
+        if (a > 0.02 && a < 0.98) c = clamp((p - (1.0 - a) * u_key) / max(a, 0.05), 0.0, 1.0);   // bordas: remove o verde misturado
+        c.g = min(c.g, max(c.r, c.b) * 0.95 + 0.02);                                                  // reflexo verde do cenário: neutraliza no dado todo
+        vec2 e = min(v_uv, 1.0 - v_uv); a *= smoothstep(0.0, 0.05, e.x) * smoothstep(0.0, 0.05, e.y);                              // suaviza a borda do quadro
+        c = mix(c, vec3(dot(c, vec3(.33))), u_dim * 0.9);
+        c = mix(c, c * vec3(.75, .55, 1.3), u_neg);
+        float al = a * (1.0 - u_dim * 0.65);
+        gl_FragColor = vec4(c * al, al);
+      }`));
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const U = {}; ['u_res', 'u_center', 'u_size', 'u_pivot', 'u_rot', 'u_flip', 'u_key', 'u_th', 'u_dim', 'u_neg'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GLR = false; });
+    GLR = { gl, cv, U };
+  } catch (e) { console.warn('WebGL indisponível, usando dados SVG:', e); GLR = false; }
+  return GLR || null;
+}
+// layout comum: n dados centralizados em linhas
+function diceLayout(n) {
+  const W = innerWidth, H = innerHeight;
+  const s = n <= 1 ? 1 : n <= 2 ? .9 : n <= 4 ? .75 : n <= 8 ? .62 : .5, spacing = 165 * s;
+  const perRow = Math.max(1, Math.min(8, Math.floor((W - 40) / spacing))), rows = Math.ceil(n / perRow);
+  const pos = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / perRow), inRow = Math.min(perRow, n - row * perRow);
+    return { x: W / 2 + (i % perRow - (inRow - 1) / 2) * spacing, y: H * 0.40 + (row - (rows - 1) / 2) * spacing * 0.85 };
+  });
+  return { W, H, s, spacing, rows, pos };
+}
+function flatDice(r) {
+  const list = [];
+  r.dice.forEach(g => g.rolls.forEach((v, i) => list.push({ sides: g.sides, v, sign: g.sign, kept: g.kept.includes(i) })));
+  return list;
+}
+async function playRoll(r) {
+  const list = flatDice(r);
+  let ok = false;
+  try { ok = await playRollVideo(r, list); } catch (e) { console.warn('animação em vídeo falhou:', e); }
+  if (!ok) await playRollSvg(r);
+}
+async function playRollVideo(r, list) {
+  if (!list.length || list.some(d => !DV[d.sides])) return false;       // d3, d100 etc.: usa a animação SVG
+  const g = glInit(); if (!g) return false;
+  const { gl, cv, U } = g, shown = list.slice(0, 16), n = shown.length, L = diceLayout(n), dpr = Math.min(2, devicePixelRatio || 1);
+  const stage = $('dstage'), soundOn = $('dsnd').checked;
+  // prepara um <video> por dado e espera todos ficarem prontos
+  const dice = shown.map((d, i) => {
+    const cfg = DV[d.sides], v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(v);
+    return { d, cfg, v, i, tex: null, started: false, revealed: false, lastT: -1, t0: 0,
+             rot: (Math.PI / 2) * Math.floor(Math.random() * 4), flip: Math.random() < .5 ? -1 : 1 };
+  });
+  const cleanup = () => { dice.forEach(o => { try { o.v.pause(); o.v.removeAttribute('src'); o.v.load(); } catch {} o.v.remove(); if (o.tex) gl.deleteTexture(o.tex); }); cv.style.display = 'none'; stage.innerHTML = ''; };
+  try {
+    await Promise.all(dice.map(async o => {
+      o.v.src = await videoUrl(o.d.sides);
+      await new Promise((res, rej) => {
+        if (o.v.readyState >= 3) return res();
+        o.v.addEventListener('canplay', res, { once: true }); o.v.addEventListener('error', () => rej(new Error('vídeo')), { once: true });
+        setTimeout(() => rej(new Error('tempo esgotado')), 5000); o.v.load();
+      });
+    }));
+  } catch (e) { cleanup(); return false; }                              // nada foi mostrado ainda: cai para SVG
+
+  cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr); cv.style.display = 'block';
+  gl.viewport(0, 0, cv.width, cv.height);
+  dice.forEach(o => {
+    o.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+  });
+
+  // revela o número no instante em que o dado assenta
+  const revealed = () => dice.every(o => o.revealed);
+  let finish; const allRevealed = new Promise(res => finish = res);
+  function reveal(o) {
+    o.revealed = true;
+    const sc = L.s, c = Math.cos(o.rot), sn = Math.sin(o.rot);
+    let ox = (o.cfg.fx - o.cfg.cx) * VW * sc * o.flip, oy = (o.cfg.fy - o.cfg.cy) * VH * sc;          // deslocamento da face em relação ao centro do dado
+    const px = L.pos[o.i].x + ox * c - oy * sn, py = L.pos[o.i].y + ox * sn + oy * c;
+    const el = document.createElement('div'); el.className = 'dnum';
+    const kept20 = o.d.sides === 20 && o.d.kept;
+    if (!o.d.kept) el.classList.add('drop'); else if (kept20 && o.d.v === 20) el.classList.add('crit'); else if (kept20 && o.d.v === 1) el.classList.add('fumble');
+    el.style.left = px + 'px'; el.style.top = py + 'px'; el.style.fontSize = Math.round(o.cfg.fs * VW * sc) + 'px'; el.textContent = o.d.v;
+    stage.appendChild(el);
+    if (revealed()) finish();
+  }
+  let done = false;
+  function frame() {
+    if (done) return;
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.u_res, L.W, L.H); gl.uniform2f(U.u_th, KEY_TH[0], KEY_TH[1]);
+    const now = performance.now();
+    dice.forEach(o => {
+      if (!o.started || o.v.readyState < 2) return;
+      gl.bindTexture(gl.TEXTURE_2D, o.tex);
+      if (o.v.currentTime !== o.lastT) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.v); o.lastT = o.v.currentTime; }
+      if (o.lastT <= 0) return;                                            // ainda no 1º quadro: não desenha
+      gl.uniform3f(U.u_key, o.cfg.key[0] / 255, o.cfg.key[1] / 255, o.cfg.key[2] / 255);
+      gl.uniform2f(U.u_center, L.pos[o.i].x, L.pos[o.i].y); gl.uniform2f(U.u_size, VW * L.s, VH * L.s); gl.uniform2f(U.u_pivot, o.cfg.cx, o.cfg.cy);
+      gl.uniform1f(U.u_rot, o.rot); gl.uniform1f(U.u_flip, o.flip);
+      gl.uniform1f(U.u_dim, o.revealed && !o.d.kept ? 1 : 0); gl.uniform1f(U.u_neg, o.d.sign < 0 ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (!o.revealed && (o.v.currentTime >= o.cfg.settle || now - o.t0 > o.cfg.settle * 1000 + 800)) reveal(o);   // plano B: relógio, se o vídeo travar
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // dispara os vídeos (com som do próprio vídeo; só os 3 primeiros ficam audíveis para não virar barulheira)
+  const audible = Math.min(3, n);
+  dice.forEach(o => setTimeout(() => {
+    o.v.currentTime = 0; o.t0 = performance.now(); o.started = true;
+    o.v.muted = !soundOn || o.i >= audible; o.v.volume = 1 / Math.sqrt(audible);
+    const pr = o.v.play(); if (pr && pr.catch) pr.catch(() => { o.v.muted = true; o.v.play().catch(() => {}); });   // sem permissão de som: toca mudo
+  }, o.i * 90));
+  const guard = setTimeout(() => dice.forEach(o => { if (!o.revealed) reveal(o); }), 6500);    // nunca deixa a rolagem pendurada
+  await allRevealed; clearTimeout(guard);
+
+  // total
+  await wait(280);
+  const kept20 = list.filter(d => d.sides === 20 && d.kept);
+  const cls = kept20.length === 1 ? (kept20[0].v === 20 ? 'crit' : kept20[0].v === 1 ? 'fumble' : '') : '';
+  const lastY = Math.max(...L.pos.map(p => p.y)), top = Math.min(L.H - 130, lastY + 110 * L.s + 24);
+  const tot = document.createElement('div'); tot.className = 'dtot ' + cls; tot.style.top = top + 'px';
+  tot.innerHTML = `<b>${r.total}</b><small>${esc(r.who)} · ${esc(r.expr)}${list.length > 16 ? ' (+' + (list.length - 16) + ' dados)' : ''}</small>`;
+  stage.appendChild(tot); requestAnimationFrame(() => tot.classList.add('in'));
+  r._logged = true; logRoll(r, false);
+  await wait(2600);
+  tot.classList.add('out'); cv.style.transition = 'opacity .6s'; cv.style.opacity = 0; stage.querySelectorAll('.dnum').forEach(e => { e.style.transition = 'opacity .6s'; e.style.opacity = 0; });
+  await wait(650);
+  done = true; cv.style.transition = ''; cv.style.opacity = 1; cleanup();
+  return true;
+}
+
+async function playRollSvg(r) {
+  const stage = $('dstage'), W = innerWidth, H = innerHeight, DUR = 1300;
+  const list = [];
+  r.dice.forEach(g => g.rolls.forEach((v, i) => list.push({ sides: g.sides, v, sign: g.sign, kept: g.kept.includes(i) })));
+  const shown = list.slice(0, 16), perRow = Math.min(8, shown.length), rows = Math.ceil(shown.length / perRow);
+  const els = [];
+  shown.forEach((d, i) => {
+    const el = dieEl(d.sides, d.sign); stage.appendChild(el); els.push(el);
+    const row = Math.floor(i / perRow), inRow = Math.min(perRow, shown.length - row * perRow);
+    const ex = W / 2 + (i % perRow - (inRow - 1) / 2) * 86 - 36, ey = H * 0.38 + (row - (rows - 1) / 2) * 90 - 36;
+    const side = Math.random() < .5 ? -1 : 1, sx = ex + side * (W * 0.4 + Math.random() * 120), sy = ey - 260 - Math.random() * 120;
+    const turns = (side > 0 ? -1 : 1) * Math.round((540 + Math.random() * 360) / 360) * 360, fin = (Math.random() * 24 - 12);
+    const tf = (x, y, rot, sc) => `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
+    const delay = i * 70;
+    el.style.transform = tf(sx, sy, 0, .5); el.style.opacity = 0;
+    el.animate([
+      { transform: tf(sx, sy, 0, .5), opacity: 1, offset: 0 },
+      { transform: tf(ex, ey + 14, turns * .85, 1.12), opacity: 1, offset: .55 },
+      { transform: tf(ex + side * -10, ey - 34, turns * .93, 1.05), opacity: 1, offset: .72 },
+      { transform: tf(ex, ey + 4, turns * .98, 1), opacity: 1, offset: .86 },
+      { transform: tf(ex, ey, turns + fin, 1), opacity: 1, offset: 1 }
+    ], { duration: DUR, delay, easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'both' });
+    // números piscando até assentar
+    const txt = el.querySelector('text'), t0 = performance.now() + delay;
+    const iv = setInterval(() => { if (performance.now() >= t0) txt.textContent = 1 + Math.floor(Math.random() * Math.min(d.sides, 100)); }, 65);
+    [.55, .72, .86].forEach(f => setTimeout(clack, delay + DUR * f + Math.random() * 40));
+    setTimeout(() => {
+      clearInterval(iv); txt.textContent = d.v;
+      if (!d.kept) el.classList.add('drop');
+      else if (d.sides === 20 && d.v === 20) el.classList.add('crit');
+      else if (d.sides === 20 && d.v === 1) el.classList.add('fumble');
+    }, delay + DUR);
+  });
+  await wait((shown.length - 1) * 70 + DUR + 150);
+  const kept20 = list.filter(d => d.sides === 20 && d.kept);
+  const cls = kept20.length === 1 ? (kept20[0].v === 20 ? 'crit' : kept20[0].v === 1 ? 'fumble' : '') : '';
+  const tot = document.createElement('div'); tot.className = 'dtot ' + cls; tot.style.top = (H * 0.38 + rows * 50 + 40) + 'px';
+  tot.innerHTML = `<b>${r.total}</b><small>${esc(r.who)} · ${esc(r.expr)}${list.length > 16 ? ' (+' + (list.length - 16) + ' dados)' : ''}</small>`;
+  stage.appendChild(tot); requestAnimationFrame(() => tot.classList.add('in'));
+  r._logged = true; logRoll(r, false);
+  await wait(2600);
+  tot.classList.add('out'); els.forEach(e => { e.style.transition = 'opacity .6s'; e.style.opacity = 0; });
+  await wait(650); stage.innerHTML = '';
+}
+
+//  dados 
+function toast(html) { const t = $('toast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 4500); }
+function logRoll(r, announce) {
+  const d = document.createElement('div'); d.className = 'rl';
+  d.innerHTML = `<b>${r.secret ? '🔒 ' : ''}${esc(r.who)}</b> ${esc(r.expr)} → <b class="tot">${r.total}</b><small>${esc(r.detail)}</small>`;
+  $('dlog').prepend(d); while ($('dlog').children.length > 40) $('dlog').lastChild.remove();
+  if (announce) toast(`<b>${esc(r.who)}</b> ${esc(r.expr)} → <span class="tot">${r.total}</span><br><small>${esc(r.detail)}</small>`);
+}
+const diceOpen = v => { $('dice').style.display = v ? 'flex' : 'none'; };
+$('diceBtn').onclick = () => diceOpen($('dice').style.display !== 'flex');
+$('diceX').onclick = () => diceOpen(false);
+const modStr = () => { const m = parseInt($('dmod').value) || 0; return m ? (m > 0 ? '+' + m : String(m)) : ''; };
+const roll = expr => send({ type: 'roll', expr, name: pname(), secret: $('dsec').checked });
+DICE.forEach(n => { const b = document.createElement('button'); b.textContent = 'd' + n; b.onclick = () => roll('1d' + n + modStr()); $('dq').appendChild(b); });
+$('droll').onclick = () => { if ($('dexpr').value.trim()) roll($('dexpr').value); };
+$('dexpr').addEventListener('keydown', e => e.key === 'Enter' && $('droll').click());
+$('dadv').onclick = () => roll('2d20kh1' + modStr());
+$('ddis').onclick = () => roll('2d20kl1' + modStr());
+
+// ---------- menu do peão ----------
+const menu = $('menu');
+// menu context
+const tokOf = id => S.tokens.find(t => t.id === id);
+function showMenu(x, y, id) {
+  const t = tokOf(id); if (!t) return;
+  if (!canControl(t)) return toast('🔒 Esse personagem é de ' + esc(t.ownerName || 'outro jogador'));
+  menuId = id;
+  menu.querySelectorAll('[data-sz]').forEach(b => b.classList.toggle('on', +b.dataset.sz === (t.size || 1)));
+  $('mFree').style.display = t.owner ? '' : 'none';
+  menu.style.display = 'flex'; menu.style.left = Math.min(x, innerWidth - 200) + 'px'; menu.style.top = Math.max(4, Math.min(y, innerHeight - menu.offsetHeight - 8)) + 'px';
+}
+function hideMenu() { menu.style.display = 'none'; }
+function renameToken(id) { const t = tokOf(id); const n = t && prompt('Novo nome:', t.name); if (n) send({ type: 'editToken', id, name: n }); }
+board.addEventListener('contextmenu', e => {
+  if (mode === 'ruler' && rulerStart) { e.preventDefault(); hideRuler(); return; }
+  const el = e.target.closest('.token'); if (!el) return; e.preventDefault(); showMenu(e.clientX, e.clientY, el.dataset.id);
+});
+board.addEventListener('dblclick', e => { const el = e.target.closest('.token'); const t = el && tokOf(el.dataset.id); if (t && mode === 'move' && canControl(t)) renameToken(t.id); });
+document.addEventListener('click', e => { if (!menu.contains(e.target)) hideMenu(); });
+$('mRename').onclick = () => { hideMenu(); renameToken(menuId); };
+$('mColor').onclick = () => $('mColorIn').click();
+$('mColorIn').oninput = e => send({ type: 'editToken', id: menuId, color: e.target.value });
+$('mColorIn').onchange = hideMenu;
+$('mImg').onclick = () => { $('tokFile2').click(); hideMenu(); };
+$('mNoImg').onclick = () => { send({ type: 'editToken', id: menuId, img: null }); hideMenu(); };
+$('mHp').onclick = () => {
+  const t = tokOf(menuId); hideMenu(); if (!t) return;
+  const v = prompt('HP atual/máximo (ex: 12/20). Deixe vazio para remover:', t.hp !== undefined ? `${t.hp}/${t.maxHp}` : '');
+  if (v === null) return;
+  if (v.trim() === '') return send({ type: 'editToken', id: t.id, hp: null });
+  const m = v.trim().match(/^(-?\d+)\s*(?:\/\s*(\d+))?$/);
+  if (!m) return alert('Formato inválido. Use 12/20.');
+  send({ type: 'editToken', id: t.id, hp: +m[1], maxHp: m[2] ? +m[2] : undefined });
+};
+$('mDmg').onclick = () => {
+  const t = tokOf(menuId); hideMenu(); if (!t) return;
+  if (t.hp === undefined || t.hp === null) return alert('Defina o HP máximo primeiro.');
+  const n = parseInt(prompt('Adicionar (+3) ou subtrair (-5) HP:') || '', 10); if (isNaN(n)) return;
+  send({ type: 'editToken', id: t.id, hp: Math.max(0, Math.min(t.maxHp, t.hp + n)) });
+};
+$('mPe').onclick = () => {
+  const t = tokOf(menuId); hideMenu(); if (!t) return;
+  const v = prompt('Mana (PE) atual/máxima (ex: 8/10). Deixe vazio para remover:', t.pe !== undefined ? `${t.pe}/${t.maxPe}` : '');
+  if (v === null) return;
+  if (v.trim() === '') return send({ type: 'editToken', id: t.id, pe: null });
+  const m = v.trim().match(/^(\d+)\s*(?:\/\s*(\d+))?$/);
+  if (!m) return alert('Formato inválido. Use 8/10.');
+  send({ type: 'editToken', id: t.id, pe: +m[1], maxPe: m[2] ? +m[2] : undefined });
+};
+$('mPeUse').onclick = () => {
+  const t = tokOf(menuId); hideMenu(); if (!t) return;
+  if (t.pe === undefined || t.pe === null) return alert('Defina a Mana (PE) máxima primeiro.');
+  const n = parseInt(prompt('Adicionar (+2) ou subtrair (-3) Mana (PE):') || '', 10); if (isNaN(n)) return;
+  send({ type: 'editToken', id: t.id, pe: Math.max(0, Math.min(t.maxPe, t.pe + n)) });
+};
+menu.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => { send({ type: 'editToken', id: menuId, size: +b.dataset.sz }); hideMenu(); });
+$('mFree').onclick = () => { send({ type: 'freeToken', id: menuId }); hideMenu(); };
+$('mDel').onclick = () => { const t = tokOf(menuId); hideMenu(); if (t && confirm('Remover ' + t.name + '?')) send({ type: 'removeToken', id: menuId }); };
+$('sessionBtn').onclick = async () => {
+  if (!sessionActive) {
+    const isM = confirm('Você é o Mestre?\n\nOK = Sou Mestre (digitar senha do mestre)\nCancelar = Sou Jogador (digitar código da sala)');
+    if (isM) {
+      const p = prompt('Digite a senha do mestre:');
+      if (!p) return;
+      const ok = await authenticate(p);              // só segue se o SERVIDOR confirmar a senha agora
+      if (!ok) return alert(ok === null ? 'Sem resposta do servidor. Tente de novo.' : 'Senha incorreta!');
+      setPw(p);
+      send({ type: 'sessionStart' });
+      if ($('roomBadge')) $('roomBadge').innerHTML = `Sala: <b>${esc(sala)}</b>`;
+    } else {
+      const code = prompt('Digite o código da sala informado pelo mestre:');
+      if (code && code.trim()) location.href = '/?sala=' + encodeURIComponent(code.trim());
+    }
+    return;
+  }
+  $('endSummary').textContent = `${sessionLog.length} evento(s) registrado(s) nesta sessão.`;
+  $('confirmEnd').disabled = true; $('confirmEnd').style.opacity = '.5';
+  $('endModal').classList.add('open');
+};
+$('cancelEnd').onclick = () => $('endModal').classList.remove('open');
+$('dlCsv').onclick = () => {
+  const escCsv = s => `"${String(s).replace(/"/g, '""')}"`;
+  const rows = ['Hora;Tipo;Personagem/Jogador;Detalhe', ...sessionLog.map(e => [e.time, e.type, e.actor, e.detail].map(escCsv).join(';'))];
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `relatorio-sessao-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  URL.revokeObjectURL(a.href);
+  $('confirmEnd').disabled = false; $('confirmEnd').style.opacity = '1';
+};
+$('confirmEnd').onclick = () => {
+  send({ type: 'sessionEnd' });
+  $('endModal').classList.remove('open');
+};
+$('logBtn').onclick = () => $('logPanel').classList.toggle('open');
+$('logX').onclick = () => $('logPanel').classList.remove('open');
+lucide.createIcons();
+</script>
+</body>
+</html>
