@@ -44,6 +44,9 @@
     background-size:calc(100%/21) calc(100%/12); box-shadow:inset -1px -1px 0 rgba(255,255,255,.35); }
   #board.nogrid #grid { display:none; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:.4; font-size:2cqw; pointer-events:none; }
+  #areas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:25; overflow:hidden; }
+  #areas text { font-weight:700; paint-order:stroke; stroke:#000; stroke-width:.06; text-anchor:middle; }
+  #board.areas { cursor:crosshair; } #board.areas .token { cursor:crosshair; }
   #fog { position:absolute; inset:0; display:grid; grid-template-columns:repeat(21,1fr); grid-template-rows:repeat(12,1fr); pointer-events:none; z-index:30; }
   .fc { background:#090a0d; opacity:0; }
   .fc.on { opacity:1; }
@@ -66,15 +69,39 @@
   .ping::after { content:attr(data-who); position:absolute; top:100%; left:50%; transform:translateX(-50%); background:#000c; color:var(--acc); font-size:1.1cqw; padding:0 .6cqw; border-radius:.4cqw; white-space:nowrap; }
   @keyframes ping { 0% { transform:scale(.2); opacity:1; } 70% { opacity:1; } 100% { transform:scale(1.2); opacity:0; } }
   #dice { position:fixed; right:14px; bottom:70px; width:300px; max-height:70vh; background:rgba(30,33,40,.94); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:12px; padding:12px; z-index:90; display:none; flex-direction:column; gap:8px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+  #notes { position:fixed; left:14px; bottom:70px; width:320px; background:rgba(30,33,40,.94); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:12px; padding:12px; z-index:90; display:none; flex-direction:column; gap:8px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+  #notes .dh { display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  #notes textarea { height:240px; resize:vertical; min-height:100px; max-height:60vh; background:#14161c; color:inherit; border:1px solid var(--line); border-radius:8px; padding:8px; font:13px/1.45 inherit; font-family:inherit; }
+  #notes small { opacity:.5; font-size:11px; }
   #dice .dh { display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid var(--line); }
   #dice .dq { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-  #dice .dq button { justify-content:center; font-weight:600; }
-  #dice .dr { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  #dice input[type=text] { flex:1; min-width:0; width:auto; } #dice input[type=number] { width:56px; }
-  #dice #droll { background:var(--acc); color:#000; border-color:var(--acc); font-weight:600; }
-  #dlog { overflow:auto; display:flex; flex-direction:column-reverse; gap:5px; min-height:60px; max-height:220px; padding-top:4px; border-top:1px solid var(--line); }
-  .rl { background:#2a2e38; border:1px solid rgba(255,255,255,.05); border-radius:8px; padding:6px 10px; font-size:13px; }
-  .rl .tot { color:var(--acc); font-size:16px; } .rl small { opacity:.6; display:block; }
+  #dice .dq button { position:relative; flex-direction:column; gap:2px; padding:8px 4px 6px; justify-content:center; font-weight:700; font-size:13px; line-height:1; }
+  #dice .dq button svg { width:26px; height:26px; fill:rgba(245,185,66,.14); stroke:var(--acc); stroke-width:1.6; stroke-linejoin:round; }
+  #dice .dq button:hover svg { fill:rgba(245,185,66,.35); }
+  #dice .dq .cnt { position:absolute; top:3px; right:5px; min-width:16px; height:16px; border-radius:8px; background:var(--acc); color:#000; font-size:11px; display:none; align-items:center; justify-content:center; padding:0 4px; }
+  #dice .dq button.has { border-color:var(--acc); } #dice .dq button.has .cnt { display:flex; }
+  #dpool { min-height:34px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:6px 8px; background:#14161c; border:1px solid var(--line); border-radius:8px; font-size:13px; }
+  #dpool .ph { opacity:.45; font-size:12px; }
+  #dpool .pc { display:inline-flex; align-items:center; gap:4px; background:#2a2e38; border-radius:999px; padding:1px 4px 1px 9px; font-weight:600; }
+  #dpool .pc button { border:0; background:#3a3f4b; border-radius:50%; width:18px; height:18px; min-width:0; padding:0; justify-content:center; font-size:12px; line-height:1; }
+  #dpool .pc button:hover { background:#c0392b; }
+  #dice .dmodrow { display:flex; justify-content:space-between; align-items:center; font-size:12px; opacity:.9; }
+  #dice .step { display:inline-flex; align-items:center; gap:4px; } #dice .step button { width:30px; justify-content:center; padding:4px 0; }
+  #dice .step input { width:52px; text-align:center; }
+  #dice .dgo { display:flex; gap:6px; } #dice .dgo button { justify-content:center; }
+  #dice #droll { flex:1; background:var(--acc); color:#000; border-color:var(--acc); font-weight:700; padding:9px 10px; font-size:14px; }
+  #dice #droll:disabled { opacity:.4; cursor:not-allowed; }
+  #dice .dadvrow { display:grid; grid-template-columns:1fr 1fr; gap:6px; } #dice .dadvrow button { justify-content:center; font-size:12px; }
+  #dice #dadv:hover { border-color:#4caf7a; color:#7ddca3; } #dice #ddis:hover { border-color:#c0614f; color:#ff9a8a; }
+  #dcustom { font-size:12px; } #dcustom summary { cursor:pointer; opacity:.7; padding:2px 0; } #dcustom .dr { margin-top:6px; }
+  #dice .dtog { display:flex; gap:6px; flex-wrap:wrap; }
+  #dice .dtog label { flex:1; cursor:pointer; } #dice .dtog input { display:none; }
+  #dice .dtog span { display:block; text-align:center; font-size:12px; padding:5px 4px; border-radius:7px; border:1px solid var(--line); opacity:.55; white-space:nowrap; }
+  #dice .dtog input:checked + span { opacity:1; border-color:var(--acc); background:rgba(245,185,66,.12); color:var(--acc); }
+  #dice .dlh { font-size:11px; text-transform:uppercase; letter-spacing:.08em; opacity:.5; }
+  #dlog { overflow:auto; display:flex; flex-direction:column; gap:5px; min-height:60px; max-height:200px; }
+  .rl { display:flex; align-items:center; gap:10px; background:#2a2e38; border:1px solid rgba(255,255,255,.05); border-radius:8px; padding:6px 10px; font-size:13px; }
+  .rl .tot { color:var(--acc); font-size:22px; font-weight:800; min-width:34px; text-align:center; } .rl small { opacity:.6; display:block; font-size:11px; word-break:break-word; } .rl .rb { flex:1; min-width:0; }
   #dgl { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:149; display:none; filter:drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
   .dnum { position:absolute; transform:translate(-50%,-50%); font-family:system-ui,sans-serif; font-weight:800; letter-spacing:-.02em; line-height:1; pointer-events:none; color:transparent; background:linear-gradient(180deg,#f6dc8e 0%,#d9aa45 55%,#a67a24 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(255,236,170,.25)); animation:numfade .35s ease-out both; }
   @keyframes numfade { 0% { opacity:0; } 100% { opacity:1; } }
@@ -167,8 +194,11 @@
 <div id="dock">
   <button id="mMove" class="on" title="Mover"><span data-lucide="move"></span> Mover</button>
   <button id="mRuler" title="Régua"><span data-lucide="ruler"></span> Régua</button>
+  <button id="mAreas" title="Áreas de efeito (círculo, cone, linha, quadrado)"><span data-lucide="radar"></span> Áreas</button>
+  <span id="areaTools" style="display:none;align-items:center;gap:4px"><button data-ash="circle" class="on" title="Círculo">○</button><button data-ash="cone" title="Cone">◣</button><button data-ash="line" title="Linha">▬</button><button data-ash="square" title="Quadrado">▢</button><input type="color" id="areaColor" value="#ff5c5c" style="width:30px;height:28px;padding:0;border:0;background:none"><label style="font-size:12px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" id="areaTtl" checked>some</label><button id="areaClear" title="Apagar áreas">Limpar</button></span>
   <span class="mo"><button id="mFog" title="Neblina de guerra"><span data-lucide="cloud-fog"></span> Neblina</button></span>
   <span class="mo" id="fogTools" style="display:none"><button id="fogCover">Cobrir tudo</button> <button id="fogClear">Revelar tudo</button></span>
+  <span class="mo"><button id="notesBtn" title="Anotações do mestre (só você vê)"><span data-lucide="notebook-pen"></span> Notas</button></span>
   <span class="dsep"></span>
   <button id="gridBtn" title="Mostrar/ocultar grade"><span data-lucide="grid-3x3"></span></button>
   <button id="undo" title="Desfazer (Ctrl+Z)"><span data-lucide="undo-2"></span></button>
@@ -192,6 +222,7 @@
     <div id="rowsHdr"></div>
     <div id="board">
       <div id="grid"></div><div class="empty" id="empty">Adicione uma imagem do ambiente</div>
+      <svg id="areas" viewBox="0 0 21 12" preserveAspectRatio="none"></svg>
       <div id="fog"></div>
       <svg id="ruler" viewBox="0 0 21 12" preserveAspectRatio="none">
         <g id="rCells"></g>
@@ -249,10 +280,19 @@
 <div id="dice">
   <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="dices"></span> Dados</b><button id="diceX"><span data-lucide="x"></span></button></div>
   <div class="dq" id="dq"></div>
-  <div class="dr"><input id="dexpr" type="text" placeholder="2d6+3  ou  1d20+5"><button id="droll">Rolar</button></div>
-  <div class="dr"><span style="font-size:12px;opacity:.7">Mod:</span><input id="dmod" type="number" value="0" title="Modificador" style="width:58px"><button id="dadv" style="flex:1;justify-content:center" title="Rola 2d20 e pega o maior">Vantagem</button><button id="ddis" style="flex:1;justify-content:center" title="Rola 2d20 e pega o menor">Desvant.</button></div>
-  <div class="dr" style="justify-content:space-between;font-size:12px;opacity:.85"><label><input type="checkbox" id="danim" checked> Animação</label><label><input type="checkbox" id="dsnd" checked> Som</label><label class="mo"><input type="checkbox" id="dsec"> Secreta</label></div>
+  <div id="dpool"></div>
+  <div class="dmodrow"><span>Modificador</span><div class="step"><button id="dmMinus">−</button><input id="dmod" type="number" value="0" title="Modificador"><button id="dmPlus">+</button></div></div>
+  <div class="dgo"><button id="dclear" title="Esvaziar a seleção">Limpar</button><button id="droll"><span data-lucide="dices"></span> Rolar <span id="dgoTxt"></span></button></div>
+  <div class="dadvrow"><button id="dadv" title="Rola 2d20 e fica com o maior">▲ Vantagem</button><button id="ddis" title="Rola 2d20 e fica com o menor">▼ Desvantagem</button></div>
+  <details id="dcustom"><summary>Fórmula livre</summary><div class="dr"><input id="dexpr" type="text" placeholder="ex.: 4d6kh3+2"><button id="dgo2">Rolar</button></div></details>
+  <div class="dtog"><label><input type="checkbox" id="danim" checked><span>Animação</span></label><label><input type="checkbox" id="dsnd" checked><span>Som</span></label><label class="mo"><input type="checkbox" id="dsec"><span>🔒 Secreta</span></label></div>
+  <div class="dlh">Histórico</div>
   <div id="dlog"></div>
+</div>
+<div id="notes">
+  <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="notebook-pen"></span> Notas · <span id="notesScene"></span></b><button id="notesX"><span data-lucide="x"></span></button></div>
+  <textarea id="notesTxt" maxlength="8000" placeholder="Segredos, armadilhas, falas do vilão, tesouros… Só o mestre vê. Cada cenário tem as suas notas."></textarea>
+  <small id="notesSt">Salvo automaticamente</small>
 </div>
 <div id="menu">
   <button id="mRename"><span data-lucide="pencil"></span> Renomear</button>
@@ -362,7 +402,7 @@ function connect() {
     switch (m.type) {
       case 'state':
         S.needsAuth = m.needsAuth; S.me = m.me; S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens; S.init = m.init;
-        setMaster(m.master); setSession(m.sessionActive); setImage(m.image); setFog(m.fog); renderAll();
+        setMaster(m.master); setSession(m.sessionActive); setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll();
         $('dlog').innerHTML = ''; m.rolls.forEach(r => logRoll(r, false));
         if (!m.master && m.needsAuth && getPw()) authenticate(getPw()).then(ok => { if (ok === false) setPw(null); });
         break;
@@ -371,9 +411,10 @@ function connect() {
         authWaiters.splice(0).forEach(w => w(!!m.master));
         break;
       case 'image': if (m.id === S.current) setImage(m.image); break;
-      case 'scene': S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens || []; S.init = m.init || S.init; setImage(m.image); setFog(m.fog); renderAll(); break;
+      case 'scene': S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens || []; S.init = m.init || S.init; setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll(); break;
       case 'scenes': S.scenes = m.scenes; S.current = m.current; renderScenes(); renderRoster(); break;
       case 'fog': setFog(m.fog); break;
+      case 'areas': setAreas(m.areas); break;
       case 'session': setSession(m.active); if (!m.active) { sessionLog = []; $('dlog').innerHTML = ''; $('logList').innerHTML = ''; } break;
       case 'tokens': S.tokens = m.tokens; renderTokens(); renderRoster(); break;
       case 'moved': { const t = S.tokens.find(t => t.id === m.id); if (t) { const from = `${LETTERS[t.col]}${t.row + 1}`, to = `${LETTERS[m.col]}${m.row + 1}`; t.col = m.col; t.row = m.row; addLog('Movimento', t.name, `${from} -> ${to}`); renderTokens(); renderRoster(); } break; }
@@ -399,6 +440,7 @@ function setFog(arr) { fogSet = new Set(arr); fogCells.forEach((d, i) => d.class
 // render
 function renderAll() { renderScenes(); renderTokens(); renderRoster(); }
 function renderScenes() {
+  if (typeof loadNotes === "function" && S.master) loadNotes();
   $('sceneSel').innerHTML = S.scenes.map(s => `<option value="${s.id}" ${s.id === S.current ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
 }
 const tokEls = new Map();
@@ -451,14 +493,16 @@ function renderRoster() {
 // ferramentas
 function setMode(m) {
   mode = m;
-  [['move', 'mMove'], ['ruler', 'mRuler'], ['fog', 'mFog']].forEach(([k, id]) => $(id).classList.toggle('on', k === m));
-  board.classList.toggle('ruler', m === 'ruler'); board.classList.toggle('fog', m === 'fog');
+  [['move', 'mMove'], ['ruler', 'mRuler'], ['areas', 'mAreas'], ['fog', 'mFog']].forEach(([k, id]) => $(id).classList.toggle('on', k === m));
+  board.classList.toggle('ruler', m === 'ruler'); board.classList.toggle('fog', m === 'fog'); board.classList.toggle('areas', m === 'areas');
+  $('areaTools').style.display = m === 'areas' ? 'inline-flex' : 'none';
   $('fogTools').style.display = m === 'fog' ? 'inline-flex' : 'none';
   hideRuler();
 }
 $('mMove').onclick = () => setMode('move');
 $('mRuler').onclick = () => setMode(mode === 'ruler' ? 'move' : 'ruler');
 $('mFog').onclick = () => setMode(mode === 'fog' ? 'move' : 'fog');
+$('mAreas').onclick = () => setMode(mode === 'areas' ? 'move' : 'areas');
 $('fogCover').onclick = () => send({ type: 'fogAll', hidden: true });
 $('fogClear').onclick = () => send({ type: 'fogAll', hidden: false });
 $('gridBtn').onclick = () => board.classList.toggle('nogrid');
@@ -531,6 +575,8 @@ board.addEventListener('pointerdown', e => {
       clearTimeout(pingT); pingT = setTimeout(() => { pan = null; doPing(ev); }, 550);   // clique longo = ping
       pan = { sx, sy, x0: Z.x, y0: Z.y }; board.setPointerCapture(e.pointerId);
     }
+  } else if (mode === 'areas') {
+    areaDrag = { p: cornerAt(e) }; board.setPointerCapture(e.pointerId); drawAreaPreview(e);
   } else if (mode === 'ruler') {
     rulerStart = cellAt(e); drawRuler(rulerStart); board.setPointerCapture(e.pointerId);
   } else if (mode === 'fog' && S.master) {
@@ -546,7 +592,8 @@ board.addEventListener('pointermove', e => {
     const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
     if (Math.hypot(dx, dy) > 8) clearTimeout(pingT);
     if (Z.z > 1) { Z.x = pan.x0 + dx; Z.y = pan.y0 + dy; applyZ(); }
-  } else if (mode === 'ruler' && rulerStart && e.buttons) drawRuler(cellAt(e));
+  } else if (mode === 'areas' && areaDrag) drawAreaPreview(e);
+  else if (mode === 'ruler' && rulerStart && e.buttons) drawRuler(cellAt(e));
   else if (fogPaint) paintFog(cellAt(e));
 });
 board.addEventListener('pointerup', e => {
@@ -560,6 +607,7 @@ board.addEventListener('pointerup', e => {
     send({ type: 'moveToken', id: drag.id, col, row });
     drag.el.classList.remove('drag'); drag = null; renderTokens(); renderRoster();
   }
+  if (areaDrag) commitArea(e);
   if (fogPaint) { send({ type: 'fog', cells: [...fogPaint.cells], hidden: fogPaint.hidden }); fogPaint = null; }
 });
 
@@ -717,7 +765,7 @@ function glInit() {
         float a = smoothstep(u_th.x, u_th.y, distance(cc(p), cc(u_key)));   // distância de croma até o verde do fundo
         vec3 c = p;
         if (a > 0.02 && a < 0.98) c = clamp((p - (1.0 - a) * u_key) / max(a, 0.05), 0.0, 1.0);   // bordas: remove o verde misturado
-        c.g = min(c.g, max(c.r, c.b) * 0.95 + 0.02);                                                  // reflexo verde do cenário: neutraliza no dado todo
+        c.g = min(c.g, max(c.r * 0.86, c.b));                                                  // reflexo verde do cenário: neutraliza no dado todo
         vec2 e = min(v_uv, 1.0 - v_uv); a *= smoothstep(0.0, 0.05, e.x) * smoothstep(0.0, 0.05, e.y);                              // suaviza a borda do quadro
         c = mix(c, vec3(dot(c, vec3(.33))), u_dim * 0.9);
         c = mix(c, c * vec3(.75, .55, 1.3), u_neg);
@@ -741,9 +789,11 @@ function diceLayout(n) {
   const W = innerWidth, H = innerHeight;
   const s = n <= 1 ? 1 : n <= 2 ? .9 : n <= 4 ? .75 : n <= 8 ? .62 : .5, spacing = 165 * s;
   const perRow = Math.max(1, Math.min(8, Math.floor((W - 40) / spacing))), rows = Math.ceil(n / perRow);
+  const half = (rows - 1) * spacing * 0.85 / 2;                       // meia altura do bloco de dados
+  const y0 = Math.max(100 * s + half + 8, Math.min(H * 0.40, H - 140 - 100 * s - half));   // sobe o bloco se o painel do total não couber embaixo
   const pos = Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / perRow), inRow = Math.min(perRow, n - row * perRow);
-    return { x: W / 2 + (i % perRow - (inRow - 1) / 2) * spacing, y: H * 0.40 + (row - (rows - 1) / 2) * spacing * 0.85 };
+    return { x: W / 2 + (i % perRow - (inRow - 1) / 2) * spacing, y: y0 + (row - (rows - 1) / 2) * spacing * 0.85 };
   });
   return { W, H, s, spacing, rows, pos };
 }
@@ -769,7 +819,7 @@ async function playRollVideo(r, list) {
     v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
     document.body.appendChild(v);
     return { d, cfg, v, i, tex: null, started: false, revealed: false, lastT: -1, t0: 0,
-             rot: (Math.PI / 2) * Math.floor(Math.random() * 4), flip: Math.random() < .5 ? -1 : 1 };
+             rot: (Math.random() - .5) * 0.5, flip: Math.random() < .5 ? -1 : 1 };
   });
   const cleanup = () => { dice.forEach(o => { try { o.v.pause(); o.v.removeAttribute('src'); o.v.load(); } catch {} o.v.remove(); if (o.tex) gl.deleteTexture(o.tex); }); cv.style.display = 'none'; stage.innerHTML = ''; };
   try {
@@ -803,7 +853,7 @@ async function playRollVideo(r, list) {
     const el = document.createElement('div'); el.className = 'dnum';
     const kept20 = o.d.sides === 20 && o.d.kept;
     if (!o.d.kept) el.classList.add('drop'); else if (kept20 && o.d.v === 20) el.classList.add('crit'); else if (kept20 && o.d.v === 1) el.classList.add('fumble');
-    el.style.left = px + 'px'; el.style.top = py + 'px'; el.style.fontSize = Math.round(o.cfg.fs * VW * sc) + 'px'; el.textContent = o.d.v;
+    el.style.left = px + 'px'; el.style.top = py + 'px'; el.style.fontSize = Math.round(o.cfg.fs * VW * sc) + 'px'; el.style.transform = `translate(-50%,-50%) rotate(${o.rot}rad)`; el.textContent = o.d.v;
     stage.appendChild(el);
     if (revealed()) finish();
   }
@@ -843,7 +893,7 @@ async function playRollVideo(r, list) {
   await wait(280);
   const kept20 = list.filter(d => d.sides === 20 && d.kept);
   const cls = kept20.length === 1 ? (kept20[0].v === 20 ? 'crit' : kept20[0].v === 1 ? 'fumble' : '') : '';
-  const lastY = Math.max(...L.pos.map(p => p.y)), top = Math.min(L.H - 130, lastY + 110 * L.s + 24);
+  const lastY = Math.max(...L.pos.map(p => p.y)), top = lastY + 100 * L.s + 18;       // logo abaixo do último dado, sem cobrir nenhum
   const tot = document.createElement('div'); tot.className = 'dtot ' + cls; tot.style.top = top + 'px';
   tot.innerHTML = `<b>${r.total}</b><small>${esc(r.who)} · ${esc(r.expr)}${list.length > 16 ? ' (+' + (list.length - 16) + ' dados)' : ''}</small>`;
   stage.appendChild(tot); requestAnimationFrame(() => tot.classList.add('in'));
@@ -904,20 +954,112 @@ async function playRollSvg(r) {
 function toast(html) { const t = $('toast'); t.innerHTML = html; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 4500); }
 function logRoll(r, announce) {
   const d = document.createElement('div'); d.className = 'rl';
-  d.innerHTML = `<b>${r.secret ? '🔒 ' : ''}${esc(r.who)}</b> ${esc(r.expr)} → <b class="tot">${r.total}</b><small>${esc(r.detail)}</small>`;
+  d.innerHTML = `<b class="tot">${r.total}</b><div class="rb"><b>${r.secret ? '🔒 ' : ''}${esc(r.who)}</b> · ${esc(r.expr)}<small>${esc(r.detail)}</small></div>`;
   $('dlog').prepend(d); while ($('dlog').children.length > 40) $('dlog').lastChild.remove();
   if (announce) toast(`<b>${esc(r.who)}</b> ${esc(r.expr)} → <span class="tot">${r.total}</span><br><small>${esc(r.detail)}</small>`);
 }
 const diceOpen = v => { $('dice').style.display = v ? 'flex' : 'none'; };
 $('diceBtn').onclick = () => diceOpen($('dice').style.display !== 'flex');
 $('diceX').onclick = () => diceOpen(false);
-const modStr = () => { const m = parseInt($('dmod').value) || 0; return m ? (m > 0 ? '+' + m : String(m)) : ''; };
 const roll = expr => send({ type: 'roll', expr, name: pname(), secret: $('dsec').checked });
-DICE.forEach(n => { const b = document.createElement('button'); b.textContent = 'd' + n; b.onclick = () => roll('1d' + n + modStr()); $('dq').appendChild(b); });
-$('droll').onclick = () => { if ($('dexpr').value.trim()) roll($('dexpr').value); };
-$('dexpr').addEventListener('keydown', e => e.key === 'Enter' && $('droll').click());
+const POLY = { 4: '12,3 22,21 2,21', 6: '4,4 20,4 20,20 4,20', 8: '12,2 21,12 12,22 3,12', 10: '12,2 21,9 17,21 7,21 3,9', 12: '12,2 20,7 20,17 12,22 4,17 4,7', 20: '12,2 21,7 21,17 12,22 3,17 3,7' };
+const pool = {};                                          // { 6: 2, 20: 1 }
+const modVal = () => parseInt($('dmod').value) || 0;
+const modStr = () => { const m = modVal(); return m ? (m > 0 ? '+' + m : String(m)) : ''; };
+const poolExpr = () => DICE.filter(n => pool[n]).map(n => pool[n] + 'd' + n).join('+') + modStr();
+function renderPool() {
+  const keys = DICE.filter(n => pool[n]);
+  $('dpool').innerHTML = keys.length ? keys.map(n => `<span class="pc">${pool[n]}d${n}<button data-rm="${n}" title="Tirar um">×</button></span>`).join('<span style="opacity:.4">+</span>') + (modVal() ? `<span style="opacity:.8;font-weight:600">${modStr()}</span>` : '') : '<span class="ph">Toque nos dados para montar a rolagem</span>';
+  $('dpool').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const n = +b.dataset.rm; if (--pool[n] <= 0) delete pool[n]; renderPool(); });
+  DICE.forEach(n => { const b = $('dq').querySelector(`[data-d="${n}"]`); b.classList.toggle('has', !!pool[n]); b.querySelector('.cnt').textContent = pool[n] || ''; });
+  $('droll').disabled = !keys.length;
+  $('dgoTxt').textContent = keys.length ? poolExpr() : '';
+}
+DICE.forEach(n => {
+  const b = document.createElement('button'); b.dataset.d = n; b.title = 'Adicionar d' + n + ' (clique direito: tirar)';
+  b.innerHTML = `<svg viewBox="0 0 24 24"><polygon points="${POLY[n]}"/></svg>d${n}<span class="cnt"></span>`;
+  b.onclick = () => { if ((pool[n] || 0) < 20) pool[n] = (pool[n] || 0) + 1; renderPool(); };
+  b.oncontextmenu = e => { e.preventDefault(); if (pool[n] && --pool[n] <= 0) delete pool[n]; renderPool(); };
+  $('dq').appendChild(b);
+});
+const bump = d => { $('dmod').value = Math.max(-99, Math.min(99, modVal() + d)); renderPool(); };
+$('dmMinus').onclick = () => bump(-1); $('dmPlus').onclick = () => bump(1);
+$('dmod').oninput = renderPool;
+$('dclear').onclick = () => { for (const k in pool) delete pool[k]; $('dmod').value = 0; renderPool(); };
+$('droll').onclick = () => { if (Object.keys(pool).length) roll(poolExpr()); };
+const rollFree = () => { if ($('dexpr').value.trim()) roll($('dexpr').value); };
+$('dgo2').onclick = rollFree;
+$('dexpr').addEventListener('keydown', e => e.key === 'Enter' && rollFree());
 $('dadv').onclick = () => roll('2d20kh1' + modStr());
 $('ddis').onclick = () => roll('2d20kl1' + modStr());
+renderPool();
+
+// ---------- áreas de efeito ----------
+let areaShape = 'circle', areaDrag = null, areaList = [];
+const SVGNS = 'http://www.w3.org/2000/svg';
+function cornerAt(e) {                                   // ponto da grade (cantos das casas) mais próximo do cursor
+  const b = board.getBoundingClientRect();
+  return { x: Math.max(0, Math.min(COLS, Math.round((e.clientX - b.left) / b.width * COLS))), y: Math.max(0, Math.min(ROWS, Math.round((e.clientY - b.top) / b.height * ROWS))) };
+}
+function areaGeom(shape, p, e) {                         // calcula a forma a partir da origem e do cursor
+  const b = board.getBoundingClientRect(), cx = (e.clientX - b.left) / b.width * COLS, cy = (e.clientY - b.top) / b.height * ROWS;
+  const dx = cx - p.x, dy = cy - p.y, d = Math.hypot(dx, dy);
+  if (shape === 'square') { const w = Math.round(dx), h = Math.round(dy); return w && h ? { w, h } : null; }
+  const len = Math.max(1, Math.round(d)); if (d < .5) return null;
+  return shape === 'circle' ? { len } : { len, a: Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * (Math.PI / 12) };   // direção em passos de 15°
+}
+function areaEl(a, preview) {
+  const g = document.createElementNS(SVGNS, 'g'); let shapeEl, lx, ly, txt;
+  const mk = (t, at) => { const n = document.createElementNS(SVGNS, t); for (const k in at) n.setAttribute(k, at[k]); return n; };
+  const dist = n => `${n} ${n === 1 ? 'casa' : 'casas'} · ${(n * 1.5).toFixed(1).replace('.', ',')} m`;
+  if (a.shape === 'circle') { shapeEl = mk('circle', { cx: a.x, cy: a.y, r: a.len }); lx = a.x; ly = a.y - a.len - .15; txt = 'raio ' + dist(a.len); }
+  else if (a.shape === 'square') { shapeEl = mk('rect', { x: Math.min(a.x, a.x + a.w), y: Math.min(a.y, a.y + a.h), width: Math.abs(a.w), height: Math.abs(a.h) }); lx = a.x + a.w / 2; ly = Math.min(a.y, a.y + a.h) - .15; txt = `${Math.abs(a.w)}×${Math.abs(a.h)} casas`; }
+  else {
+    const c = Math.cos(a.a), s = Math.sin(a.a); let pts;
+    if (a.shape === 'cone') { const h = a.len / 2, k = Math.hypot(a.len, h), t = Math.atan2(h, a.len); pts = [[0, 0], [k * Math.cos(t), -k * Math.sin(t)], [k * Math.cos(t), k * Math.sin(t)]]; txt = 'cone ' + dist(a.len); }
+    else { pts = [[0, -.5], [a.len, -.5], [a.len, .5], [0, .5]]; txt = 'linha ' + dist(a.len); }
+    shapeEl = mk('polygon', { points: pts.map(([u, v]) => `${a.x + u * c - v * s},${a.y + u * s + v * c}`).join(' ') });
+    lx = a.x + a.len * c * .55; ly = a.y + a.len * s * .55 - .6;
+  }
+  shapeEl.setAttribute('fill', a.color); shapeEl.setAttribute('fill-opacity', preview ? .2 : .3); shapeEl.setAttribute('stroke', a.color); shapeEl.setAttribute('stroke-width', 2.5); shapeEl.setAttribute('vector-effect', 'non-scaling-stroke');
+  if (preview) shapeEl.setAttribute('stroke-dasharray', '6 4');
+  g.appendChild(shapeEl);
+  g.appendChild(mk('circle', { cx: a.x, cy: a.y, r: .1, fill: '#fff', stroke: '#000', 'stroke-width': .03 }));
+  const t = mk('text', { x: Math.max(1.5, Math.min(COLS - 1.5, lx)), y: Math.max(.5, ly), fill: '#fff', 'font-size': .3 }); t.textContent = txt + (a.who && !preview ? ' · ' + a.who : ''); g.appendChild(t);
+  return g;
+}
+function setAreas(list) { areaList = list || []; renderAreas(); }
+function renderAreas(extra) {
+  const svg = $('areas'); svg.innerHTML = ''; areaList.forEach(a => svg.appendChild(areaEl(a)));
+  if (extra) svg.appendChild(areaEl(extra, true));
+}
+function drawAreaPreview(e) {
+  const g = areaGeom(areaShape, areaDrag.p, e); areaDrag.last = g;
+  renderAreas(g ? { shape: areaShape, x: areaDrag.p.x, y: areaDrag.p.y, color: $('areaColor').value, ...g } : null);
+}
+function commitArea(e) {
+  const g = areaGeom(areaShape, areaDrag.p, e), p = areaDrag.p; areaDrag = null; renderAreas();
+  if (g) send({ type: 'addArea', shape: areaShape, x: p.x, y: p.y, color: $('areaColor').value, ttl: $('areaTtl').checked, who: pname(), ...g });
+}
+document.querySelectorAll('[data-ash]').forEach(b => b.onclick = () => { areaShape = b.dataset.ash; document.querySelectorAll('[data-ash]').forEach(x => x.classList.toggle('on', x === b)); });
+$('areaClear').onclick = () => send({ type: 'clearAreas' });
+
+// ---------- anotações do mestre (por cenário) ----------
+const curScene = () => (S.scenes || []).find(x => x.id === S.current);
+let notesFor = null;
+function loadNotes() {
+  const sc = curScene(); $('notesScene').textContent = sc ? sc.name : '';
+  if (notesFor !== S.current || document.activeElement !== $('notesTxt')) $('notesTxt').value = (sc && sc.notes) || '';
+  notesFor = S.current;
+}
+let notesT = null;
+$('notesTxt').oninput = () => {
+  const id = S.current, txt = $('notesTxt').value; $('notesSt').textContent = 'Salvando…';
+  const sc = curScene(); if (sc) sc.notes = txt;
+  clearTimeout(notesT); notesT = setTimeout(() => { send({ type: 'setNotes', id, notes: txt }); $('notesSt').textContent = 'Salvo automaticamente'; }, 600);
+};
+$('notesBtn').onclick = () => { const o = $('notes').style.display !== 'flex'; $('notes').style.display = o ? 'flex' : 'none'; if (o) { loadNotes(); icons(); } };
+$('notesX').onclick = () => $('notes').style.display = 'none';
 
 // ---------- menu do peão ----------
 const menu = $('menu');

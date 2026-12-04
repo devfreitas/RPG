@@ -78,7 +78,7 @@ async function loadImage(r, id) {
 function save(r) { clearTimeout(r.saveT); r.saveT = setTimeout(() => flush(r), 800); }
 async function flush(r) {
   clearTimeout(r.saveT);
-  try { await store.set(KEY(r.name), JSON.stringify({ scenes: r.scenes, current: r.current, tokens: r.tokens, init: r.init })); }
+  try { await store.set(KEY(r.name), JSON.stringify({ scenes: r.scenes.map(sc => sc.areas ? { ...sc, areas: sc.areas.filter(a => !a.exp) } : sc), current: r.current, tokens: r.tokens, init: r.init })); }
   catch (e) { console.error('save', e.message); }
 }
 
@@ -92,6 +92,7 @@ const sceneOf = r => r.scenes.find(s => s.id === r.current);
 const sceneTokens = r => { const s = sceneOf(r); return s ? (s.tokens || (s.tokens = [])) : []; };
 const sceneList = (r, ws) => r.scenes.map(s => ({
   id: s.id, name: s.name,
+  notes: ws && isMaster(ws) ? (s.notes || '') : undefined,
   tokens: ws && isMaster(ws) ? (s.tokens || []).map(t => ({ id: t.id, gid: t.gid || t.id, name: t.name, color: t.color })) : undefined
 }));
 const isMaster = ws => !MASTER || ws.master;
@@ -100,18 +101,34 @@ const sha = s => crypto.createHash('sha256').update(String(s)).digest();
 const COND_OK = ['🤢','💀','😵','🔥','❄️','😴','🙈','🛡️','🩸','😱','⛓️','✨'];
 const hashPid = p => crypto.createHash('sha256').update('pid:' + String(p || '')).digest('hex').slice(0, 24);
 const canControl = (ws, t) => isMaster(ws) || !t.owner || t.owner === ws.pidHash;
-const canSee = (ws, t) => isMaster(ws) || !t.hidden || t.owner === ws.pidHash;
-const tokensFor = (r, ws) => sceneTokens(r).filter(t => canSee(ws, t));
+// neblina real: peão nas casas cobertas não é enviado aos jogadores (o dono sempre vê o próprio peão)
+const inFog = (r, t) => {
+  const fog = sceneOf(r).fog; if (!fog || !fog.length) return false;
+  const f = new Set(fog), z = t.size || 1;
+  for (let dx = 0; dx < z; dx++) for (let dy = 0; dy < z; dy++) if (!f.has((t.row + dy) * COLS + t.col + dx)) return false;
+  return true;
+};
+const canSee = (r, ws, t) => isMaster(ws) || t.owner === ws.pidHash || (!t.hidden && !inFog(r, t));
+const visIds = (r, ws) => sceneTokens(r).filter(t => canSee(r, ws, t)).map(t => t.id).join(',');
+const tokensFor = (r, ws, rec = true) => { if (rec) ws.visKey = visIds(r, ws); return sceneTokens(r).filter(t => canSee(r, ws, t)); };
+// depois de mover peão ou mexer na neblina: quem passou a ver/deixou de ver recebe a lista nova
+function syncVisibility(r, movedTok) {
+  r.clients.forEach(c => {
+    if (isMaster(c)) { if (movedTok) send(c, { type: 'moved', id: movedTok.id, col: movedTok.col, row: movedTok.row }); return; }
+    if (visIds(r, c) !== c.visKey) { sendTokensTo(c, r); return; }
+    if (movedTok && canSee(r, c, movedTok)) send(c, { type: 'moved', id: movedTok.id, col: movedTok.col, row: movedTok.row });
+  });
+}
 function initFor(r, ws) {
   if (isMaster(ws)) return r.init;
-  const vis = new Set(tokensFor(r, ws).map(t => t.id));
+  const vis = new Set(tokensFor(r, ws, false).map(t => t.id));
   return { ...r.init, list: r.init.list.filter(e => vis.has(e.id)), turnId: vis.has(r.init.turnId) ? r.init.turnId : null };
 }
 const sendTokensTo = (ws, r) => send(ws, { type: 'tokens', tokens: tokensFor(r, ws), init: initFor(r, ws) });
 const sendScenes = r => r.clients.forEach(c => send(c, { type: 'scenes', scenes: sceneList(r, c), current: r.current }));
 const sendTokens = r => { r.clients.forEach(c => sendTokensTo(c, r)); sendScenes(r); };
 const sendInit = r => r.clients.forEach(c => send(c, { type: 'init', init: initFor(r, c) }));
-const sendMoved = (r, t) => r.clients.forEach(c => canSee(c, t) && send(c, { type: 'moved', id: t.id, col: t.col, row: t.row }));
+const sendMoved = (r, t) => syncVisibility(r, t);
 const pushUndo = (r, ws, e) => { r.undo.push({ actor: ws.pidHash, ...e }); if (r.undo.length > 80) r.undo.shift(); };
 const tokSize = t => t.size || 1;
 
@@ -142,7 +159,7 @@ function rollDice(expr) {
 
 const sendScene = r => r.clients.forEach(c => send(c, {
   type: 'scene', scenes: sceneList(r, c), current: r.current,
-  image: r.images.get(r.current) || null, fog: sceneOf(r).fog,
+  image: r.images.get(r.current) || null, fog: sceneOf(r).fog, areas: sceneOf(r).areas || [],
   tokens: tokensFor(r, c), init: initFor(r, c)
 }));
 
@@ -252,7 +269,7 @@ async function handle(r, ws, m) {
         }
         if (u.t === 'fog') {
           const sc = r.scenes.find(x => x.id === u.sid); if (!sc) continue;
-          sc.fog = u.fog; if (sc.id === r.current) broadcast(r, { type: 'fog', fog: sc.fog }); save(r); return;
+          sc.fog = u.fog; if (sc.id === r.current) { broadcast(r, { type: 'fog', fog: sc.fog }); syncVisibility(r); } save(r); return;
         }
         if (u.t === 'pe') {
           const t = find(u.id); if (!t || !canControl(ws, t)) continue;
@@ -309,6 +326,29 @@ async function handle(r, ws, m) {
       const s = { id: uid(), name: clean(m.name) || 'Cenário ' + (r.scenes.length + 1), fog: [], tokens: [] };
       r.scenes.push(s); r.current = s.id; r.images.clear(); r.images.set(s.id, null);
       sendScene(r); save(r); return;
+    }
+    case 'addArea': {
+      if (!r.sessionActive && !master) return;
+      const sc = sceneOf(r); const A = sc.areas || (sc.areas = []);
+      const shape = ['circle', 'cone', 'line', 'square'].includes(m.shape) ? m.shape : null; if (!shape) return;
+      const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) * 100) / 100 || 0));
+      const a = { id: uid(), shape, x: num(m.x, 0, COLS), y: num(m.y, 0, ROWS), color: okColor(m.color) ? m.color : '#ff5c5c', owner: ws.pidHash, who: clean(m.who || '').slice(0, 20) };
+      if (shape === 'square') { a.w = num(m.w, -COLS, COLS); a.h = num(m.h, -ROWS, ROWS); if (!a.w || !a.h) return; }
+      else { a.len = num(m.len, 1, 30); if (!a.len) return; if (shape !== 'circle') a.a = num(m.a, -7, 7); }
+      if (A.length >= 40) A.shift();
+      if (m.ttl) { a.exp = Date.now() + 8000; setTimeout(() => { const i = A.findIndex(x => x.id === a.id); if (i >= 0) { A.splice(i, 1); if (sc.id === r.current) broadcast(r, { type: 'areas', areas: A }); } }, 8000); }
+      A.push(a); broadcast(r, { type: 'areas', areas: A }); if (!m.ttl) save(r); return;
+    }
+    case 'clearAreas': {
+      const sc = sceneOf(r); if (!sc.areas) return;
+      sc.areas = sc.areas.filter(a => !master && a.owner !== ws.pidHash);       // mestre limpa tudo; jogador só as suas
+      broadcast(r, { type: 'areas', areas: sc.areas }); save(r); return;
+    }
+    case 'setNotes': {
+      if (!master) return;
+      const s = r.scenes.find(s => s.id === m.id); if (!s) return;
+      s.notes = String(m.notes || '').slice(0, 8000); if (!s.notes) delete s.notes;
+      save(r); return;                                       // sem eco: quem digitou já tem o texto
     }
     case 'renameScene': {
       if (!master) return;
@@ -371,13 +411,13 @@ async function handle(r, ws, m) {
       pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sceneOf(r).fog] });
       const set = new Set(sceneOf(r).fog);
       for (const c of m.cells.slice(0, COLS * ROWS)) { const i = clamp(c, 0, COLS * ROWS - 1); m.hidden ? set.add(i) : set.delete(i); }
-      sceneOf(r).fog = [...set]; broadcast(r, { type: 'fog', fog: sceneOf(r).fog }); save(r); return;
+      sceneOf(r).fog = [...set]; broadcast(r, { type: 'fog', fog: sceneOf(r).fog }); syncVisibility(r); save(r); return;
     }
     case 'fogAll': {
       if (!master) return;
       pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sceneOf(r).fog] });
       sceneOf(r).fog = m.hidden ? Array.from({ length: COLS * ROWS }, (_, i) => i) : [];
-      broadcast(r, { type: 'fog', fog: sceneOf(r).fog }); save(r); return;
+      broadcast(r, { type: 'fog', fog: sceneOf(r).fog }); syncVisibility(r); save(r); return;
     }
 
     // iniciativa (só mestre)
@@ -411,7 +451,7 @@ function removeInit(r, id) {
 }
 
 const stateMsg = (room, ws) => ({ type: 'state', master: isMaster(ws), needsAuth: !!MASTER, sessionActive: !!room.sessionActive, scenes: sceneList(room, ws), current: room.current,
-  image: room.images.get(room.current) || null, fog: sceneOf(room).fog, tokens: tokensFor(room, ws), init: initFor(room, ws), me: ws.pidHash,
+  image: room.images.get(room.current) || null, fog: sceneOf(room).fog, areas: sceneOf(room).areas || [], tokens: tokensFor(room, ws), init: initFor(room, ws), me: ws.pidHash,
   rolls: room.rolls.filter(x => !x.secret || isMaster(ws)) });
 
 wss.on('connection', (ws, req) => {
